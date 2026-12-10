@@ -5,18 +5,17 @@ from pydantic import ValidationError
 
 from lekton import Decision, Question, Record, Role, Thought, check, composed_of, qualifies, read, status
 
-from .conftest import Bet
+from .conftest import Bet, Position
 
 
 # --- label against structure ------------------------------------------------
 
 
-def test_a_label_does_not_make_a_decision(thought):
+def test_a_label_does_not_make_a_claim_fit(thought):
     labelled = {**thought.model_dump(), "kind": "decision"}
     report = check(labelled, Decision)
     assert not report.fits
     assert report.missing == ("passed_over: thought",)
-    assert type(read(labelled)) is Thought
 
 
 def test_structure_makes_a_decision_whatever_the_label(decision, alternative, rationale):
@@ -50,6 +49,117 @@ def test_data_that_is_not_a_thought_qualifies_as_nothing():
 def test_indistinct_kinds_are_never_guessed(thought):
     # Position adds nothing required, so every thought would "be" one.
     assert qualifies(thought) == [Thought]
+
+
+# --- filed as a kind the structure does not show yet --------------------------
+
+
+def test_a_claim_filed_as_a_decision_is_held_as_one_and_presumed(thought):
+    labelled = {**thought.model_dump(), "kind": "decision"}
+    claim = read(labelled)
+    assert type(claim) is Decision
+    assert claim.record.filed_as == "decision"
+
+    report = check(claim)
+    assert not report.fits  # the label did not soften the check
+    assert report.presumed
+    assert report.missing == ("passed_over: thought",)
+
+
+def test_a_claim_nobody_filed_is_never_presumed(thought):
+    # Without this, every thought would be a decision waiting on its parts.
+    report = check(thought, Decision)
+    assert not report.filed
+    assert not report.presumed
+    assert type(read(thought.model_dump())) is Thought
+
+
+def test_a_presumed_decision_is_shown_once_its_part_is_linked(thought, alternative):
+    presumed = read({**thought.model_dump(), "kind": "decision"})
+    shown = presumed.with_link("passed_over", alternative)
+    report = check(shown, known=[alternative])
+    assert report.fits
+    assert report.filed
+    assert not report.presumed
+
+
+def test_the_label_survives_storage():
+    filed = Decision(
+        record=Record(author="wayne"),
+        body="Retire the traverse tool in the Postgres port.",
+        about=["traverse tool"],
+    )
+    stored = filed.model_dump(mode="json")
+    assert "kind" not in stored  # the class is not in the data; the record carries the label
+    back = read(stored)
+    assert type(back) is Decision
+    assert back == filed
+
+
+def test_reading_is_not_filing(decision, alternative, rationale):
+    # Nobody called this a decision. Its structure shows one, so it is read
+    # as one, and its record still says no one filed it.
+    unlabelled = decision.model_dump()
+    unlabelled["record"]["filed_as"] = None
+    claim = read(unlabelled, known=[alternative, rationale])
+    assert type(claim) is Decision
+    assert claim.record.filed_as is None
+    assert not check(claim, known=[alternative, rationale]).filed
+
+
+def test_a_label_the_fields_cannot_back_stays_on_the_record(thought):
+    # Filed as a question with nothing that would settle it. It cannot be
+    # held as a question, and the record still says what it was filed as.
+    claim = read({**thought.model_dump(), "kind": "question"})
+    assert type(claim) is Thought
+    assert claim.record.filed_as == "question"
+    report = check(claim, Question)
+    assert report.presumed
+    assert "settled_by" in report.missing
+
+
+def test_the_record_outranks_a_kind_key(thought):
+    data = thought.model_dump()
+    data["record"]["filed_as"] = "decision"
+    claim = read({**data, "kind": "question"})
+    assert claim.record.filed_as == "decision"
+
+
+def test_a_label_picks_between_kinds_structure_cannot_tell_apart(thought):
+    # Position adds nothing required, so structure never guesses it. Filed
+    # as one, it is one: there is nothing left for it to show.
+    claim = read({**thought.model_dump(), "kind": "position"})
+    assert type(claim) is Position
+    report = check(claim)
+    assert report.fits and not report.presumed
+
+
+def test_filed_as_a_kind_is_filed_as_what_that_kind_specializes(thought):
+    class Reversal(Decision):
+        reverses: str
+
+    claim = read({**thought.model_dump(), "kind": "reversal", "reverses": "the port"})
+    assert type(claim) is Reversal
+    assert check(claim, Decision).presumed
+    assert not check(claim, Question).filed
+
+
+def test_a_presumed_part_does_not_fill_a_role(thought, risk):
+    # A bet resting on a presumed decision has not been shown either.
+    presumed = read({**thought.model_dump(), "kind": "decision"})
+    bet = (
+        Bet(
+            record=Record(author="wayne"),
+            body="We can drop arbitrary Cypher and nobody will miss it.",
+            about=["traverse tool"],
+            thesis="No one uses it",
+        )
+        .with_link("backs", presumed)
+        .with_link("exposed_to", risk)
+    )
+    report = check(bet, known=[presumed, risk])
+    assert report.missing == ("backs: decision",)
+    assert report.presumed
 
 
 # --- parts ------------------------------------------------------------------
@@ -227,14 +337,18 @@ def test_resolving_something_that_is_not_a_question_does_not_count(
 
 
 def test_a_foreign_kind_comes_back_as_its_nearest_known_ancestor(decision, alternative, rationale):
+    # Another graph's claim: its record carries no label of ours.
+    data = decision.model_dump()
+    data["record"]["filed_as"] = None
     foreign = {
-        **decision.model_dump(),
+        **data,
         "kind": "vendor_selection",
         "vendor": "Postgres",
         "contract_ends": "2027-06-30",
     }
     claim = read(foreign, known=[alternative, rationale])
     assert type(claim) is Decision
+    assert claim.record.filed_as == "vendor_selection"  # what it was called is kept
     assert claim.vendor == "Postgres"  # nothing dropped
     assert claim.model_dump()["contract_ends"] == "2027-06-30"
 

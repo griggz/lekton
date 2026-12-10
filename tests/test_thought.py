@@ -71,6 +71,36 @@ def test_every_defined_kind_is_findable_by_name():
     assert found["bet"] is Bet
 
 
+def test_building_a_kind_files_it_as_that_kind(thought, question):
+    assert question.record.filed_as == "question"
+    # No one has called a plain thought anything.
+    assert thought.record.filed_as is None
+
+
+def test_filing_does_not_change_a_record_shared_between_claims():
+    shared = Record(author="wayne")
+    asked = Question(
+        record=shared,
+        body="Does the traverse tool come along?",
+        about=["traverse tool"],
+        settled_by="A call on whether to port it.",
+    )
+    assert asked.record.filed_as == "question"
+    assert shared.filed_as is None
+
+
+def test_a_label_already_on_the_record_is_left_alone():
+    # A claim filed as a kind this process cannot build is held as what it
+    # can be, and keeps the name it came in under.
+    held = Question(
+        record=Record(author="wayne", filed_as="open_question"),
+        body="Does the traverse tool come along?",
+        about=["traverse tool"],
+        settled_by="A call on whether to port it.",
+    )
+    assert held.record.filed_as == "open_question"
+
+
 def test_a_kind_may_not_redefine_what_it_inherits():
     with pytest.raises(TypeError, match="redefines body"):
 

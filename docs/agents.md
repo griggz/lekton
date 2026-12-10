@@ -5,9 +5,9 @@ lekton is built to sit between a model and a store of claims. The model proposes
 ## The loop
 
 1. **Hand the model a schema.** Every kind is a Pydantic model, so `Kind.model_json_schema()` is a JSON Schema you can use as a tool's input schema or as a structured-output format. A kind made of other claims, such as a decision, needs those claims too: ask for a list per role, using the same schema, and read the roles off `Kind.composition()` and `Kind.requirements()`.
-2. **Take what comes back as data.** Do not trust the label the model put on it. Build each part as a claim and link it to the main claim with the role's verb.
+2. **Take what comes back as data.** Keep the label the model put on it, as a `kind` key, and do not trust it. Build each part as a claim and link it to the main claim with the role's verb.
 3. **Run `check`** with the parts in `known`. It never raises on a claim that falls short. It returns a `Report`.
-4. **Act on the report.** Send `missing` back to the model to fix, or store the claim as the kind it actually fits.
+4. **Act on the report.** Send `missing` back to the model to fix. If it cannot, store what `read` returns: the kind it was filed as, presumed, or the kind it fits when nobody filed it as anything.
 
 ```python
 from lekton import Decision, Thought, check, read
@@ -20,7 +20,7 @@ report = check(claim, Decision, known=parts)
 if report.fits:
     decision = Decision.model_validate(claim)
 else:
-    fallback = read(claim, known=parts)     # stored as what it really is
+    fallback = read(claim, known=parts)     # the kind it was filed as, presumed, or what it fits
     feedback = {name: report.detail[name] for name in report.missing}
 ```
 
@@ -31,6 +31,7 @@ A runnable version is in [`examples/check_model_output.py`](../examples/check_mo
 | Report says | What to do |
 |---|---|
 | `missing` is not empty | It is not this kind. Ask for the missing fields, or store it as a thought |
+| `presumed` is true | It was filed as this kind and a field or part is missing. Store it, say it is presumed, and go and look for what is missing |
 | `owed` is not empty | It is this kind, with an edge outstanding. Store it and say what is owed |
 | `unverified` is not empty | An edge points at a claim you did not pass in `known`. Look it up and check again |
 | `revised` is not empty | Something this claim rests on has changed since. Tell the person |
@@ -52,7 +53,8 @@ The model fills `body`, `about`, the `assertion` if there is one, the fields the
 
 These are judgment calls the library leaves to you. It will not catch them.
 
-- **Do not invent a claim to fill a role.** If nothing was passed over, it is a thought, not a decision. If no reason was given, the decision owes one; say so instead of writing one.
+- **Do not invent a claim to fill a role.** If nothing was passed over and the person still called it a decision, file it as one and leave the part missing: the report says it is presumed. If no reason was given, the decision owes one; say so instead of writing one.
+- **Do not pass a presumed claim off as one that fits.** When you list decisions, say which are presumed.
 - **A part is what was said, not a summary of it.** The alternative and the reason are claims with their own `body`, verbatim, so someone can contradict them later.
 - **Say who drew the edge.** When you link a reason to a decision because you read the connection in, set `basis="inferred"` and `by` to yourself. Leave both unset only when you cannot tell. An edge with no basis claims nothing, the same as an unstated modality.
 - **Leave modality `unstated` when the speaker gave no sign.** Set `basis` to `stated` only when their own words carried it ("I think", "she told me"), and `inferred` when you read it in.

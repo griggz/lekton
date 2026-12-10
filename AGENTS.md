@@ -43,6 +43,7 @@ Hold to this when you add anything. Do not add a strict mode, a quality score, o
 ## Rules
 
 - **`check` is the authority.** A class name or a `kind` key is a label. Decide what a claim is by its structure.
+- **A label is kept and never trusted.** What a claim was filed as lives on `Record.filed_as`. `read` holds a claim as the kind it was filed as, and `check` reports it as `presumed` until its structure shows it. A presumed claim does not fill a role, and nothing may pass it off as one that fits.
 - **A kind adds; it never redefines.** The library raises on a subclass that changes an inherited field. Keep it that way.
 - **`Thought`, `Question`, and `Decision` are the opinionated core.** Do not change their fields without the maintainer's say.
 - **Required edges are owed, not gates.** A missing edge belongs in `Report.owed`. A missing part belongs in `Report.missing`.
