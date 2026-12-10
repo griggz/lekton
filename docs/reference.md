@@ -54,6 +54,9 @@ A thought that adds no fields. It is made of `passed_over: Thought` (at least on
 | `recorded_at` | `datetime` | Now, in UTC |
 | `captured_from` | `str \| None` | `None` |
 | `version` | `int` | `1` |
+| `filed_as` | `str \| None` | `None` |
+
+`filed_as` is the kind whoever recorded the claim called it. Building a claim as a kind sets it to that kind's name, on a copy of the record you passed in. A plain `Thought` leaves it empty, and a label already there is left alone. It is a label: `check` never reads it to decide what a claim is.
 
 ### `About`
 
@@ -107,7 +110,7 @@ class Bet(Thought):
 
 Checks a claim against a kind by its structure. `claim` is a `Thought` or a plain mapping. `kind` defaults to the claim's own class, or `Thought` for a mapping. `known` is the claims that edges can be looked up in: an iterable, or a mapping of id to claim.
 
-It does not raise when a claim falls short. A `kind` key in a mapping is ignored, because a label is not evidence.
+It does not raise when a claim falls short. A `kind` key in a mapping decides nothing, because a label is not evidence. It is kept as `record.filed_as`, unless the record already has one.
 
 ### `Report`
 
@@ -119,8 +122,12 @@ It does not raise when a claim falls short. A `kind` key in a mapping is ignored
 | `unverified` | Edges that exist but point at claims not found in `known` |
 | `revised` | Linked claims that now have a newer version than the one pinned |
 | `detail` | The reason behind each `missing` entry |
+| `filed` | `True` when the claim was filed as this kind, or as one that specializes it |
 | `fits` | `True` when nothing is missing |
+| `presumed` | `True` when it was filed as this kind and does not fit: held as one, not yet shown to be one |
 | `complete` | `True` when it fits, owes nothing, and nothing is unverified |
+
+A claim stands one of three ways against a kind. It fits, by structure. It is presumed: someone filed it as this kind and a field or part is still missing. Or it is neither. A thought nobody filed as a decision is never a presumed decision, and a presumed claim does not fill a role in another claim.
 
 ### `qualifies(claim, *, kinds=None, known=()) -> list[kind]`
 
@@ -128,7 +135,17 @@ The most specific kinds the claim's structure fits. Empty if it is not a valid t
 
 ### `read(data, *, kinds=None, known=()) -> Thought`
 
-Builds a claim as the most specific known kind its structure fits. A kind this process has never seen comes back as its nearest known ancestor with its extra fields intact. Raises `pydantic.ValidationError` if the data is not a thought.
+Builds a claim as the kind it was filed as, or as the most specific known kind its structure fits when that goes further. Raises `pydantic.ValidationError` if the data is not a thought.
+
+| The data | Comes back as |
+|---|---|
+| Filed as a kind its structure shows | That kind, or a more specific one the structure fits |
+| Filed as a kind whose parts are missing | That kind, presumed. Run `check` to see what it lacks |
+| Filed as a kind whose own fields are missing | What its structure fits, with the label still on its record |
+| Filed as a kind this process has never seen | Its nearest known ancestor, extra fields intact, label kept |
+| Not filed as anything | The most specific kind its structure fits, with no label added |
+
+A label also settles what structure cannot: a kind that adds only optional fields is never guessed, and comes back as itself when the claim was filed as one.
 
 ### `promote(thought, kind, *, author=None, captured_from=None, **adds) -> claim`
 

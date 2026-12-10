@@ -31,6 +31,9 @@ class Record(BaseModel):
     recorded_at: datetime = Field(default_factory=_now)
     captured_from: str | None = None  # the call, doc, or session it came out of
     version: int = 1
+    # The kind whoever recorded the claim called it. That someone filed it
+    # as a decision is a fact; whether it is one is for `check` to say.
+    filed_as: str | None = None
 
 
 class About(BaseModel):
@@ -154,6 +157,16 @@ class Thought(BaseModel):
     def _roles_need_an_assertion(self) -> Thought:
         if self.assertion is None and any(a.role for a in self.about):
             raise ValueError("a role on `about` only means something when there is an assertion")
+        return self
+
+    @model_validator(mode="after")
+    def _building_a_kind_files_it_as_that_kind(self) -> Thought:
+        # The class does not survive storage, so the label goes on the record
+        # where `read` can find it again. A plain thought files nothing: no
+        # one has called it anything. The record is copied, not changed,
+        # because callers share one record between claims.
+        if self.record.filed_as is None and type(self) is not Thought:
+            self.record = self.record.model_copy(update={"filed_as": self.kind})
         return self
 
     # --- the kind this class declares -------------------------------------

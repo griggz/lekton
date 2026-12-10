@@ -9,6 +9,32 @@
 
 Claim kinds built from one primitive.
 
+lekton is a Python library for defining the kinds of claims a knowledge graph holds: a decision, a question, a risk, or kinds of your own. Each kind is declared as structure a program can check.
+
+## The problem
+
+Today a claim type is a name and a sentence. A person or a model reads that sentence and decides what counts. Two readers decide differently, and nothing can check which one was right. A model extracting claims from a transcript has only that prose to go on. Two people's "decision" types cannot be compared or combined, because each is only a description.
+
+```yaml
+# a kind as a sentence
+decision: "A choice made between options."
+
+# a kind as structure
+decision:
+  specializes: thought
+  parts:
+    passed_over: thought
+  requires:
+    because: thought
+    resolves: question
+```
+
+## What lekton does
+
+lekton declares a kind by what it is made of. A decision is a thought that points at what it passed over, at its reason, and at the question it answers.
+
+From that declaration a program can tell a model what to look for, check a claim against the kind and report exactly what is missing, read someone else's kind and see what it shares with yours, and build larger kinds out of smaller ones.
+
 A thought is the primitive. Every other kind of claim is a thought plus something, and there are only three ways to add:
 
 | Relation | Meaning | In code |
@@ -99,7 +125,7 @@ thought = Thought(
 )
 ```
 
-- `record` holds facts about the thought: who, when, out of what, which version. Nobody has to agree with a claim to agree on its record.
+- `record` holds facts about the thought: who, when, out of what, which version, and the kind it was filed as. Nobody has to agree with a claim to agree on its record.
 - `body` is what was said, verbatim.
 - `about` is everything it touches. There must be at least one.
 - `assertion` is optional: the body reduced to one statement someone can agree or disagree with.
@@ -184,12 +210,31 @@ A report separates four things:
 | `unverified` | Edges that exist but point at claims that could not be looked up |
 | `revised` | Linked claims that now have a newer version than the one pinned |
 
+A claim can be filed as a kind before its structure shows it: a decision recorded before anyone wrote down what it passed over. The label is kept on the record as `filed_as`, `read` holds the claim as that kind, and the report says it is presumed until the part is linked.
+
+```python
+from lekton import read
+
+filed = read({
+    "kind": "decision",
+    "record": {"author": "wayne"},
+    "body": "Retire the traverse tool in the Postgres port.",
+    "about": ["traverse tool"],
+})
+
+report = check(filed)
+report.fits        # False: nothing passed over yet
+report.presumed    # True: filed as a decision, not yet shown to be one
+```
+
+A thought nobody filed as a decision is never presumed to be one, and a presumed claim does not fill a role in another claim.
+
 Related functions:
 
 - `promote(thought, Kind, **adds)` makes a new claim with its own record and an `evolved_from` edge. The thought is left alone. Parts are edges, so add them afterwards with `with_link`.
 - `with_link(verb, to, basis=..., by=...)` records how an edge is known, with the same `stated` or `inferred` an assertion uses, and who drew it. An edge nobody examined claims nothing. The library keeps no weights; a graph that scores its edges carries the score on the `Link` as an extra field.
 - `qualifies(claim)` returns the most specific kinds a claim's structure fits.
-- `read(data)` builds a claim as the most specific known kind. A kind this process has never seen comes back as its nearest known ancestor, extra fields intact.
+- `read(data)` builds a claim as the kind it was filed as, or as the most specific known kind its structure fits when that goes further. A kind this process has never seen comes back as its nearest known ancestor, extra fields intact.
 - `status(question, claims)` returns `open` or `answered`. It is worked out from edges every time and never stored.
 
 ## Kinds as data
@@ -238,8 +283,9 @@ Types: `text`, `integer`, `number`, `boolean`, `date`, `datetime`, a list `[text
 2. A kind adds to its parent. Redefining an inherited field is an error.
 3. A composite names at least one role, and a claim fills a role with edges to claims of that kind, as many as the role asks for. Without them, the claim is not that kind.
 4. A required edge is a completeness check, not a gate. A decision with no question is still a decision.
-5. A kind that adds nothing required cannot be told from its parent by structure, so `qualifies` and `read` never guess it.
+5. A kind that adds nothing required cannot be told from its parent by structure, so `qualifies` and `read` never guess it. `read` returns one only for a claim filed as that kind.
 6. An `unstated` modality carries no basis.
+7. A label is kept and decides nothing. A claim filed as a kind its structure does not show is held as that kind and reported as presumed.
 
 ## Not here yet
 

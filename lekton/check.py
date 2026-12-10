@@ -2,6 +2,10 @@
 
 `check` is the authority. A class name or a `kind` key is a label, and a
 label can be wrong. `check` looks at what the claim actually carries.
+
+The label is kept all the same, on the record as `filed_as`. A claim
+filed as a kind its structure does not yet show is presumed to be that
+kind: it is held as one, and the report says it has not been shown.
 """
 
 from __future__ import annotations
@@ -13,7 +17,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from .registry import kinds as all_kinds
-from .thought import Link, Ref, Thought
+from .thought import Link, Record, Ref, Thought
 
 Claim = Thought | Mapping[str, Any]
 
@@ -27,6 +31,7 @@ class Report:
     unverified   edges that exist but point at claims that could not be looked up
     revised      linked claims that have a newer version than the one pinned
     detail       the reason behind each `missing` entry
+    filed        whoever recorded it called it this kind, or one that specializes it
     """
 
     kind: str
@@ -35,11 +40,21 @@ class Report:
     unverified: tuple[str, ...] = ()
     revised: tuple[str, ...] = ()
     detail: Mapping[str, str] = field(default_factory=dict)
+    filed: bool = False
 
     @property
     def fits(self) -> bool:
-        """Is the claim this kind?"""
+        """Does the claim's structure show it is this kind?"""
         return not self.missing
+
+    @property
+    def presumed(self) -> bool:
+        """Was it filed as this kind without the structure to show it?
+
+        A presumed claim is held as its kind and is not yet shown to be one.
+        Anything that lists claims of a kind should say which are which.
+        """
+        return self.filed and not self.fits
 
     @property
     def complete(self) -> bool:
@@ -49,8 +64,22 @@ class Report:
 
 def _data(claim: Claim) -> dict[str, Any]:
     data = claim.model_dump() if isinstance(claim, Thought) else dict(claim)
-    data.pop("kind", None)  # a label; structure decides
+    # A `kind` key is how plain data says what it was filed as. It decides
+    # nothing, so it comes off the claim; it is kept on the record unless
+    # the record already says.
+    label = data.pop("kind", None)
+    record = data.get("record")
+    if isinstance(record, Record):
+        record = record.model_dump()
+    if isinstance(record, Mapping):
+        given = label if isinstance(label, str) and label else None
+        data["record"] = {**record, "filed_as": record.get("filed_as") or given}
     return data
+
+
+def _filed_as(data: Mapping[str, Any]) -> str | None:
+    record = data.get("record")
+    return record.get("filed_as") if isinstance(record, Mapping) else None
 
 
 def _index(known: Iterable[Thought] | Mapping[str, Thought]) -> dict[str, Thought]:
@@ -162,6 +191,13 @@ def check(
         elif not state:
             owed.append(label)
 
+    # Filed as a bet is filed as whatever a bet specializes too.
+    label = _filed_as(data)
+    filed = label == kind.kind_name()
+    if label and not filed:
+        named = all_kinds().get(label)
+        filed = named is not None and issubclass(named, kind)
+
     return Report(
         kind=kind.kind_name(),
         missing=tuple(missing),
@@ -169,6 +205,7 @@ def check(
         unverified=tuple(unverified),
         revised=tuple(dict.fromkeys(revised)),
         detail=detail,
+        filed=filed,
     )
 
 
@@ -195,22 +232,46 @@ def read(
     kinds: Iterable[type[Thought]] | None = None,
     known: Iterable[Thought] | Mapping[str, Thought] = (),
 ) -> Thought:
-    """Build a claim as the most specific known kind its structure fits.
+    """Build a claim as the kind it was filed as, or as the most specific
+    known kind its structure fits when that goes further.
+
+    A claim filed as a kind its structure does not show comes back as that
+    kind, presumed: run `check` on it to see what it still lacks. If it
+    lacks the fields the kind adds it cannot be held as one, and comes back
+    as what its structure fits with the label still on its record.
 
     A kind this process has never seen comes back as its nearest known
     ancestor with its extra fields intact. Raises if the data is not a thought.
     """
     payload = _data(data)
-    best = qualifies(payload, kinds=kinds, known=known)
+    label = _filed_as(payload)
+    pool = list(kinds) if kinds is not None else list(all_kinds().values())
+    best = qualifies(payload, kinds=pool, known=known)
+
+    def build(kind: type[Thought]) -> Thought:
+        claim = kind.model_validate(payload)
+        # Building a kind files it as that kind, and reading is not filing.
+        # A claim nobody labelled leaves here with no label.
+        if claim.record.filed_as != label:
+            claim.record = claim.record.model_copy(update={"filed_as": label})
+        return claim
+
+    # A later kind with the same name wins, as it does in the registry.
+    filed = next((k for k in reversed(pool) if k.kind_name() == label), None)
+    if filed is not None and not any(issubclass(k, filed) for k in best):
+        try:
+            return build(filed)
+        except ValidationError:
+            pass  # it lacks the fields this kind adds; the label stays on the record
     if not best:
-        return Thought.model_validate(payload)  # raises, saying why
+        return build(Thought)  # raises, saying why
     if len(best) == 1:
-        return best[0].model_validate(payload)
+        return build(best[0])
     # It fits unrelated kinds at once. Fall back to what they share.
     for shared in best[0].__mro__:
         if issubclass(shared, Thought) and all(issubclass(k, shared) for k in best):
-            return shared.model_validate(payload)
-    return Thought.model_validate(payload)
+            return build(shared)
+    return build(Thought)
 
 
 def resolved_by(question: Thought, known: Iterable[Thought]) -> list[Thought]:

@@ -27,7 +27,7 @@ Decide by structure, not by how the claim sounds.
 | The above, plus what would count as an answer | Question |
 | The above, where the body is the commitment, plus at least one alternative passed over, recorded as a claim of its own | Decision |
 
-A decision adds no fields. Its alternatives are claims linked with `passed_over`, its reason is a claim linked with `because`, and the question it answers is linked with `resolves`. If nothing was passed over, the claim is a thought. A question with options listed and no choice made is a question.
+A decision adds no fields. Its alternatives are claims linked with `passed_over`, its reason is a claim linked with `because`, and the question it answers is linked with `resolves`. If nothing was passed over, its structure is a thought's. When the person called it a decision anyway, file it as one with a `kind` key and leave the part missing: it is held as a decision and reported as presumed until the alternative is found. A question with options listed and no choice made is a question.
 
 Run `check(claim, Kind)` when unsure. It returns a report and does not raise on a claim that falls short.
 
@@ -52,11 +52,12 @@ Run `check(claim, Kind)` when unsure. It returns a report and does not raise on 
 | Field | Meaning | What to do |
 |---|---|---|
 | `missing` | It is not this kind | Ask for the fields, or store it as the kind it fits |
+| `presumed` | It was filed as this kind and a field or part is missing | Store it, say it is presumed, and look for what is missing |
 | `owed` | It is this kind, with an edge outstanding | Store it and tell the person what is owed |
 | `unverified` | An edge points at a claim you did not supply | Pass it in `known` and check again |
 | `revised` | Something it rests on has a newer version | Tell the person |
 
-Report what you found in those terms. Do not present an incomplete claim as complete.
+Report what you found in those terms. Do not present an incomplete claim as complete, or a presumed one as one that fits.
 
 ## Define a kind for someone
 
