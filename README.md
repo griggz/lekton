@@ -35,6 +35,14 @@ lekton declares a kind by what it is made of. A decision is a thought that point
 
 From that declaration a program can tell a model what to look for, check a claim against the kind and report exactly what is missing, read someone else's kind and see what it shares with yours, and build larger kinds out of smaller ones.
 
+## No ontology up front
+
+The only thing lekton requires is a thought: who said it, what they said, and one thing it is about. A claim does not have to say what kind it is. Its kind is worked out from what it carries and what it points at, each time it is read.
+
+So the kinds can come later. Record thoughts and the edges between them today, declare a kind next month, and the claims already recorded are that kind with nothing rewritten. A thought becomes a decision when it gains an edge to what it passed over.
+
+Most graphs store a type on the node, chosen when the node is written. Changing the types then means migrating the data. Here the type is a reading of the structure, and the structure is the claims and the edges between them.
+
 A thought is the primitive. Every other kind of claim is a thought plus something, and there are only three ways to add:
 
 | Relation | Meaning | In code |
@@ -164,7 +172,7 @@ class Bet(Thought):                  # made-of: a bet backs a decision, exposed 
 
 Each role in `composed_of` is a verb. A bet carries a `backs` edge to a decision and an `exposed_to` edge to a risk; the parts stay as they were said, and the bet only points at them.
 
-**When is something a field, and when is it a part?** A field is about the claim: how likely, how bad, what would settle it. A claim about the world is another claim, and it belongs in a role. The test is whether someone could disagree with it on its own. If they could, it is a thought with its own author and time, and it can be contradicted or superseded later without touching the claim that points at it.
+**When is something a field, and when is it a part?** A field is about the claim: how likely, how bad, what would settle it. A claim about the world is another claim, and it belongs in a role. The test is whether someone could disagree with it on its own. If they could, it is a thought with its own author and time, and it can be disputed or superseded later without touching the claim that points at it.
 
 That is why `Decision` adds no fields:
 
@@ -177,6 +185,28 @@ class Decision(Thought):
 What was chosen is the decision's own body. Each alternative is a claim linked with `passed_over`, the reason is a claim linked with `because`, and the question it answers is owed. A thought with a `passed_over` edge is a decision, by structure.
 
 `Question` and `Decision` ship with the library because we hold an opinion about what they are. Everything else is yours to define.
+
+## Verbs
+
+A verb is the word for an edge from one claim to another. Kinds are told apart mostly by what they point at, so the verbs carry most of the meaning. There are nine, and `verbs()` returns them as data.
+
+| Verb | Read it as |
+|---|---|
+| `because` | This claim stands on that one. |
+| `supports` | This claim backs that one, with grounds of its own. |
+| `disputes` | This claim takes issue with that one. |
+| `responds_to` | This claim is offered in answer to that one. |
+| `resolves` | This claim settles that question. |
+| `supersedes` | This claim replaces that one, which no longer stands. |
+| `evolved_from` | This claim is a later form of the same idea. |
+| `passed_over` | This decision chose something else over that claim. |
+| `relates_to` | These two claims are related, and nobody has said how. |
+
+An edge runs from the claim that carries it to the claim it names, and that claim's author is the one speaking. `because` is a claim's own footing. `supports` is backing that arrives from someone else's claim.
+
+Each verb has a written test that tells it from its nearest neighbour, in [Verbs](https://github.com/griggz/lekton/blob/main/docs/verbs.md). The verbs are declared, not enforced: a kind may name one of its own, as `Bet` does with `backs`.
+
+The set was held up against five bodies of research on how statements relate. The report and its source notes are in [`research/`](https://github.com/griggz/lekton/tree/main/research).
 
 ## Structure decides, not the label
 
@@ -285,11 +315,12 @@ Types: `text`, `integer`, `number`, `boolean`, `date`, `datetime`, a list `[text
 4. A required edge is a completeness check, not a gate. A decision with no question is still a decision.
 5. A kind that adds nothing required cannot be told from its parent by structure, so `qualifies` and `read` never guess it. `read` returns one only for a claim filed as that kind.
 6. An `unstated` modality carries no basis.
-7. A label is kept and decides nothing. A claim filed as a kind its structure does not show is held as that kind and reported as presumed.
+7. A label is kept and never makes a claim fit. A claim filed as a kind its structure does not show is held as that kind and reported as presumed. Where structure fits more than one kind, the label says which.
 
 ## Not here yet
 
 - A mood for commands. An instruction, a practice, a rule to follow is about things and can be followed or refused, so it is a claim, but it has no truth value, and `assertion` can only say how sure the speaker is that something is so. A practice is written today as a thought whose body is the instruction; the library cannot yet tell it from an assertion by structure.
+- For verbs: an agreed word for reading an edge backwards, narrower verbs of your own, and a way to dispute an edge. See [Verbs](https://github.com/griggz/lekton/blob/main/docs/verbs.md).
 - Storage, a graph, or an MCP server. This is the model layer only.
 - Versioning beyond the pin on an edge.
 - Namespaces for kinds, and versions of a kind's own definition.

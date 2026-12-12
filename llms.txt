@@ -8,6 +8,7 @@ Install with `pip install lekton`. It needs Python 3.10 or later. Import everyth
 
 - [README](https://raw.githubusercontent.com/griggz/lekton/main/README.md): what the library is, the three relations, and a short tour
 - [Template format](https://raw.githubusercontent.com/griggz/lekton/main/docs/template-format.md): how to declare a kind as YAML, the field types, and the rules
+- [Verbs](https://raw.githubusercontent.com/griggz/lekton/main/docs/verbs.md): the nine core verbs for an edge between two claims, what each means, and the test for choosing between two that seem to fit
 - [API reference](https://raw.githubusercontent.com/griggz/lekton/main/docs/reference.md): every public name with its arguments, result, and errors
 - [Using lekton from an agent](https://raw.githubusercontent.com/griggz/lekton/main/docs/agents.md): the schema, check, and feedback loop, and which fields a model should not fill
 
@@ -24,3 +25,4 @@ Install with `pip install lekton`. It needs Python 3.10 or later. Import everyth
 
 - [Agent skill](https://raw.githubusercontent.com/griggz/lekton/main/skills/lekton/SKILL.md): guidance for an agent recording claims on a person's behalf
 - [AGENTS.md](https://raw.githubusercontent.com/griggz/lekton/main/AGENTS.md): how to work on the lekton repository itself
+- [Research: claim relation verbs](https://raw.githubusercontent.com/griggz/lekton/main/research/claim-relation-verbs/report.md): what five bodies of research say about relations between claims, and how the core verbs line up with it

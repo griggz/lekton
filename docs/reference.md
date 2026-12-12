@@ -86,7 +86,25 @@ An `unstated` modality with a basis is refused.
 | `basis` | `"stated" \| "inferred" \| None` | `None` |
 | `by` | `str \| None` | `None` |
 
-The verb is a role the kind declares in `composed_of`, an edge it owes in `requires`, or one of the two any claim may carry: `evolved_from` and `supersedes`. `basis` says how the edge is known, with the same words an assertion uses; `by` names who drew it when that is not the claim's author. Both default to nothing claimed. A `Link` keeps fields it does not know, so a graph that scores its edges carries the score there; the library has no scale of its own.
+The verb is the word for the edge. The core verbs are listed by `verbs()` and defined in [Verbs](verbs.md). A kind names the ones that make it what it is in `composed_of` and `requires`, any claim may carry the rest, and a kind may declare a verb of its own. `basis` says how the edge is known, with the same words an assertion uses; `by` names who drew it when that is not the claim's author. Both default to nothing claimed. A `Link` keeps fields it does not know, so a graph that scores its edges carries the score there; the library has no scale of its own.
+
+## Verbs
+
+### `verbs() -> dict[str, Verb]`
+
+The nine core verbs, by name: `because`, `supports`, `disputes`, `responds_to`, `resolves`, `supersedes`, `evolved_from`, `passed_over`, `relates_to`. They are a vocabulary, not a rule. `Link.verb` accepts any text.
+
+### `Verb`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | `str` | The word on the edge |
+| `means` | `str` | The edge read aloud, from the claim that carries it to the one it names |
+| `test` | `str` | How to tell it from the verb it is most often mistaken for |
+| `narrower_than` | `str \| None` | The broader core verb this one is a form of. `resolves` is narrower than `responds_to` |
+| `symmetric` | `bool` | `True` when the edge reads the same both ways. Only `relates_to` |
+
+Definitions and the tests for choosing between two verbs are in [Verbs](verbs.md).
 
 ## Declaring relations
 
@@ -144,8 +162,9 @@ Builds a claim as the kind it was filed as, or as the most specific known kind i
 | Filed as a kind whose own fields are missing | What its structure fits, with the label still on its record |
 | Filed as a kind this process has never seen | Its nearest known ancestor, extra fields intact, label kept |
 | Not filed as anything | The most specific kind its structure fits, with no label added |
+| Fits several unrelated kinds | The one it was filed as, or a more specific kind on that line. With no label, what those kinds share |
 
-A label also settles what structure cannot: a kind that adds only optional fields is never guessed, and comes back as itself when the claim was filed as one.
+A label also settles what structure cannot. A kind that adds only optional fields is never guessed, and comes back as itself when the claim was filed as one. Two kinds that share a verb give one claim both shapes, and the label says which it is.
 
 ### `promote(thought, kind, *, author=None, captured_from=None, **adds) -> claim`
 

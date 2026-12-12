@@ -47,6 +47,27 @@ Run `check(claim, Kind)` when unsure. It returns a report and does not raise on 
 - A decision owes a `resolves` edge to a question. Look for an open question that matches before writing a new one.
 - A different choice is a different decision. Link the new one to the old with `supersedes`.
 
+## Pick the verb by what the edge says
+
+An edge runs from the claim that carries it to the claim it names. There are nine core verbs; `verbs()` lists them with a test for each. Use one of them before you coin a word.
+
+| If the claim | Use |
+|---|---|
+| Stands on the other, so it would need a new footing without it | `because` |
+| Backs someone else's claim with grounds of its own | `supports` |
+| Takes issue with the other | `disputes` |
+| Is offered in answer to a question and does not settle it | `responds_to` |
+| Settles a question | `resolves` |
+| Replaces the other, which no longer stands | `supersedes` |
+| Is a later form of the same idea | `evolved_from` |
+| Is a decision, and the other is an alternative it rejected | `passed_over` |
+| Is related to the other and you cannot say how | `relates_to` |
+
+- Do not record "I agree" as `supports`. Agreement with no grounds is a fact about the speaker, not an edge.
+- When you would be guessing, use `relates_to`. A wrong verb is worse than an honest neutral one.
+- A reason for acting and evidence for believing are both `because`. Do not invent a second word for the difference.
+- Two claims that cannot both hold dispute each other. Draw the edge from the claim whose author raised the objection.
+
 ## Read the report
 
 | Field | Meaning | What to do |

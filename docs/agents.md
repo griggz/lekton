@@ -55,7 +55,8 @@ These are judgment calls the library leaves to you. It will not catch them.
 
 - **Do not invent a claim to fill a role.** If nothing was passed over and the person still called it a decision, file it as one and leave the part missing: the report says it is presumed. If no reason was given, the decision owes one; say so instead of writing one.
 - **Do not pass a presumed claim off as one that fits.** When you list decisions, say which are presumed.
-- **A part is what was said, not a summary of it.** The alternative and the reason are claims with their own `body`, verbatim, so someone can contradict them later.
+- **A part is what was said, not a summary of it.** The alternative and the reason are claims with their own `body`, verbatim, so someone can dispute them later.
+- **Use a core verb, and do not guess one.** The nine are in [Verbs](verbs.md), each with a test. When you cannot say how two claims relate, use `relates_to`. Do not record bare agreement as `supports`.
 - **Say who drew the edge.** When you link a reason to a decision because you read the connection in, set `basis="inferred"` and `by` to yourself. Leave both unset only when you cannot tell. An edge with no basis claims nothing, the same as an unstated modality.
 - **Leave modality `unstated` when the speaker gave no sign.** Set `basis` to `stated` only when their own words carried it ("I think", "she told me"), and `inferred` when you read it in.
 - **Keep `body` verbatim.** The assertion is where the reduction goes.
