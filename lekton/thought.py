@@ -83,10 +83,11 @@ class Ref(BaseModel):
 class Link(BaseModel):
     """An edge from this claim to another.
 
-    The verb is the kind's own word for the edge: a role it declares in
-    `composed_of` (`passed_over`), an edge it owes in `requires`
-    (`because`, `resolves`), or one of the two every claim may carry,
-    `evolved_from` and `supersedes`.
+    The verb is the word for the edge. The core verbs are listed by
+    `verbs()`, each with what it means and how to tell it from its nearest
+    neighbour. A kind names the ones that make it what it is: a decision
+    is made of `passed_over` and owes `because` and `resolves`. Any claim
+    may carry the rest. A kind may also declare a verb of its own.
 
     An edge is an assertion too: someone said these two claims relate.
     `basis` says how that is known, as it does on an assertion: the

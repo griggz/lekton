@@ -134,6 +134,49 @@ def test_a_label_picks_between_kinds_structure_cannot_tell_apart(thought):
     assert report.fits and not report.presumed
 
 
+def test_a_label_picks_between_unrelated_kinds_that_both_fit(thought, alternative):
+    # Two kinds can share a verb, and then one claim has both shapes. A
+    # decision that resolves its question has an answer's shape too.
+    class Alarm(Thought):
+        parts = composed_of(flags=Thought)
+
+    class Caution(Thought):
+        parts = composed_of(flags=Thought)
+
+    flagged = thought.with_link("flags", alternative).model_dump()
+    assert set(qualifies(flagged, known=[alternative])) == {Alarm, Caution}
+
+    # Nobody filed it: structure cannot choose, so it is what the two share.
+    assert type(read(flagged, known=[alternative])) is Thought
+
+    # Filed as one of them, it is that one.
+    for label, kind in (("alarm", Alarm), ("caution", Caution)):
+        claim = read({**flagged, "kind": label}, known=[alternative])
+        assert type(claim) is kind
+        report = check(claim, known=[alternative])
+        assert report.fits and not report.presumed
+
+
+def test_structure_still_goes_further_down_the_line_a_claim_was_filed_on(thought, alternative):
+    class Sighting(Thought):
+        parts = composed_of(spotted_in=Thought)
+
+    class Echo(Thought):
+        parts = composed_of(spotted_in=Thought)
+
+    class ConfirmedSighting(Sighting):
+        confirmed_by: str
+
+    seen = {
+        **thought.with_link("spotted_in", alternative).model_dump(),
+        "confirmed_by": "a second observer",
+        "kind": "sighting",
+    }
+    # It fits an echo and a confirmed sighting. Filed as a sighting, the
+    # label rules out the echo and structure carries it to the more specific kind.
+    assert type(read(seen, known=[alternative])) is ConfirmedSighting
+
+
 def test_filed_as_a_kind_is_filed_as_what_that_kind_specializes(thought):
     class Reversal(Decision):
         reverses: str

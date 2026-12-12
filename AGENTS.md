@@ -20,11 +20,12 @@ Run the tests before you call anything done. They also run every script in `exam
 
 | Path | Contents |
 |---|---|
-| `lekton/` | The package. `thought.py` is the primitive, `kinds.py` the shipped kinds, `check.py` the structural check, `declare.py` the template format |
+| `lekton/` | The package. `thought.py` is the primitive, `kinds.py` the shipped kinds, `vocabulary.py` the core verbs, `check.py` the structural check, `declare.py` the template format |
 | `tests/` | pytest suite |
 | `examples/` | Runnable scripts, one idea each |
 | `docs/` | Markdown documentation |
 | `skills/` | Skills for agents that use lekton |
+| `research/` | Background research behind design decisions: a report and its source notes per question. A record of what was known at the time, not kept in step with the code |
 | `assets/` | Logo files |
 | `llms.txt` | Index of the docs for agents |
 
@@ -48,6 +49,7 @@ Hold to this when you add anything. Do not add a strict mode, a quality score, o
 - **`Thought`, `Question`, and `Decision` are the opinionated core.** Do not change their fields without the maintainer's say.
 - **Required edges are owed, not gates.** A missing edge belongs in `Report.owed`. A missing part belongs in `Report.missing`.
 - **A field is about the claim; a claim about the world is a part.** If someone could disagree with it on its own, it is a thought in a role, not a string field. `Decision` adds no fields for this reason.
+- **Verbs are few, and each has a written test.** The core verbs live in `lekton/vocabulary.py` and `docs/verbs.md`, held together by a test. Do not add one without a test that tells it from its nearest neighbour, and do not split one by kind of reason or kind of dispute. They are declared, never enforced.
 - **Defaults must not overclaim.** `modality` defaults to `unstated` for this reason.
 - **Docs and examples must be true.** If you change behavior, update `docs/reference.md`, the README, and any example it touches. Add an example to `llms.txt` when you add one.
 - **This is a public repository.** Do not add names of private projects, customers, or people.

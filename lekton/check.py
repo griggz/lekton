@@ -240,6 +240,10 @@ def read(
     lacks the fields the kind adds it cannot be held as one, and comes back
     as what its structure fits with the label still on its record.
 
+    A claim whose structure fits several unrelated kinds comes back as the
+    one it was filed as. If nobody filed it, structure cannot choose, and
+    it comes back as what those kinds share.
+
     A kind this process has never seen comes back as its nearest known
     ancestor with its extra fields intact. Raises if the data is not a thought.
     """
@@ -258,11 +262,19 @@ def read(
 
     # A later kind with the same name wins, as it does in the registry.
     filed = next((k for k in reversed(pool) if k.kind_name() == label), None)
-    if filed is not None and not any(issubclass(k, filed) for k in best):
-        try:
-            return build(filed)
-        except ValidationError:
-            pass  # it lacks the fields this kind adds; the label stays on the record
+    if filed is not None:
+        backed = [k for k in best if issubclass(k, filed)]
+        if backed:
+            # Two kinds can share a verb, and then one claim has both
+            # shapes: a decision that resolves its question looks like an
+            # answer too. The label says which line it was filed on, and
+            # structure still says how far down that line it goes.
+            best = backed
+        else:
+            try:
+                return build(filed)
+            except ValidationError:
+                pass  # it lacks the fields this kind adds; the label stays on the record
     if not best:
         return build(Thought)  # raises, saying why
     if len(best) == 1:

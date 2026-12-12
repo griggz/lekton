@@ -14,6 +14,7 @@ from .promote import promote
 from .registry import kinds
 from .relations import Role, composed_of, requires
 from .thought import About, Assertion, Link, Record, Ref, Thought
+from .vocabulary import Verb, verbs
 
 __all__ = [
     "About",
@@ -26,6 +27,7 @@ __all__ = [
     "Report",
     "Role",
     "Thought",
+    "Verb",
     "check",
     "closure",
     "composed_of",
@@ -40,4 +42,5 @@ __all__ = [
     "resolved_by",
     "status",
     "to_yaml",
+    "verbs",
 ]
