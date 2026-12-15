@@ -7,7 +7,18 @@ fields it adds (is-a), claims it is made of, each in a named role
     from lekton import Thought, Question, Decision
 """
 
-from .check import Report, check, qualifies, read, resolved_by, status
+from .check import (
+    Reading,
+    Report,
+    check,
+    pointing_at,
+    qualifies,
+    read,
+    reading,
+    resolved_by,
+    stands,
+    status,
+)
 from .declare import closure, declare, load_kind, load_kinds, to_yaml
 from .kinds import Decision, Question
 from .promote import promote
@@ -22,6 +33,7 @@ __all__ = [
     "Decision",
     "Link",
     "Question",
+    "Reading",
     "Record",
     "Ref",
     "Report",
@@ -35,11 +47,14 @@ __all__ = [
     "kinds",
     "load_kind",
     "load_kinds",
+    "pointing_at",
     "promote",
     "qualifies",
     "read",
+    "reading",
     "requires",
     "resolved_by",
+    "stands",
     "status",
     "to_yaml",
     "verbs",

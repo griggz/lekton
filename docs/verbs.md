@@ -17,6 +17,19 @@ An edge runs from the claim that carries it to the claim it names. Read it in th
 
 The claim that carries the edge is also who is speaking. `because` sits on a claim as its author's own footing. `supports` sits on someone else's claim and points back.
 
+To read an edge from the other end, use `pointing_at(claim, known)`. It returns the claims that carry an edge to this one, grouped by verb.
+
+```python
+from lekton import pointing_at
+
+found = pointing_at(position, everything)
+found.get("supports", [])   # the claims that back it
+found.get("disputes", [])   # the claims that take issue with it
+found.get("because", [])    # the claims that stand on it
+```
+
+What points at a claim says where it stands. It does not change what the claim is.
+
 ## The nine
 
 | Verb | Read it as | How to tell it apart |
@@ -67,7 +80,7 @@ The shipped kinds are made of core verbs and nothing else.
 | `Decision` | `passed_over` | `because`, `resolves` |
 | `Question` | Nothing. It is told apart by a field | Nothing |
 
-A question's status is worked out from the `resolves` edges that point at it, less any that a later claim `supersedes`.
+A question's status is worked out from the `resolves` edges that point at it, less any that a later claim `supersedes`. That is `pointing_at` with one verb picked out.
 
 ## Where this set came from
 
@@ -81,7 +94,7 @@ Three findings shaped the set:
 
 ## Not here yet
 
-- **Reserved names for the reverse direction.** One direction is stored. There is no agreed word yet for reading `because` backwards.
+- **Reserved names for the reverse direction.** One direction is stored, and `pointing_at` reads it from the other end. There is no agreed word yet for `because` read backwards.
 - **Narrower verbs of your own.** `resolves` is declared narrower than `responds_to`. A template cannot yet declare that one of its verbs is a narrower form of a core verb.
 - **Disputing an edge.** An edge cannot be the target of another edge. To dispute that one claim supports another, state it as a claim and dispute that.
 - **Grounds that work together.** Two `because` edges do not say whether both are needed or either would do.

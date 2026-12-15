@@ -266,6 +266,8 @@ Related functions:
 - `qualifies(claim)` returns the most specific kinds a claim's structure fits.
 - `read(data)` builds a claim as the kind it was filed as, or as the most specific known kind its structure fits when that goes further. A kind this process has never seen comes back as its nearest known ancestor, extra fields intact.
 - `status(question, claims)` returns `open` or `answered`. It is worked out from edges every time and never stored.
+- `pointing_at(claim, claims)` returns the claims that carry an edge to this one, grouped by verb: who backs it, who disputes it, what stands on it, what replaced it. `stands(claim, claims)` is true until something supersedes it.
+- `reading(claim, known=claims)` returns all of it in one place: every kind the claim is, what it was filed as, what it is to each claim that points at it, and whether it stands. A claim can be two kinds at once, and a reason to one claim while it is a rejected alternative to another.
 
 ## Kinds as data
 

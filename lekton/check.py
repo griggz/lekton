@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from .registry import kinds as all_kinds
 from .thought import Link, Record, Ref, Thought
+from .vocabulary import verbs
 
 Claim = Thought | Mapping[str, Any]
 
@@ -286,24 +287,144 @@ def read(
     return build(Thought)
 
 
-def resolved_by(question: Thought, known: Iterable[Thought]) -> list[Thought]:
-    """The claims that resolve a question and still stand.
+def pointing_at(
+    claim: Thought,
+    known: Iterable[Thought] | Mapping[str, Thought],
+    *,
+    standing: bool = True,
+) -> dict[str, list[Thought]]:
+    """The claims in `known` that carry an edge to this one, by verb.
 
-    A claim stands until another claim supersedes it.
+    This is the other end of every edge: who backs a claim, who disputes
+    it, what stands on it, what replaced it. It is worked out from their
+    edges every time and never stored on the claim.
+
+    What points at a claim says where it stands, not what it is. A claim's
+    kind comes from what its own author gave it, so nothing another person
+    attaches can change it.
+
+    By default only claims that still stand are counted: an objection that
+    was itself superseded no longer points at anything. A `supersedes`
+    edge is the exception. Replacing the replacement does not bring the
+    first claim back. Pass `standing=False` for the whole record.
+
+    A narrower verb is also read as the broader one it is a form of: a
+    claim that `resolves` a question is listed under `responds_to` as well.
     """
-    pool = list(known)
-    superseded = {ref.id for claim in pool for ref in claim.linked("supersedes")}
-    return [
-        claim
-        for claim in pool
-        if claim.id not in superseded
-        and any(ref.id == question.id for ref in claim.linked("resolves"))
-    ]
+    pool = list(_index(known).values())
+    superseded = {ref.id for other in pool for ref in other.linked("supersedes")}
+    core = verbs()
+    found: dict[str, list[Thought]] = {}
+    for other in pool:
+        if other.id == claim.id:
+            continue
+        for link in other.links:
+            if link.to.id != claim.id:
+                continue
+            if standing and other.id in superseded and link.verb != "supersedes":
+                continue
+            names = [link.verb]
+            broader = core[link.verb].narrower_than if link.verb in core else None
+            if broader:
+                names.append(broader)
+            for name in names:
+                carriers = found.setdefault(name, [])
+                if all(seen.id != other.id for seen in carriers):
+                    carriers.append(other)
+    return found
 
 
-def status(question: Thought, known: Iterable[Thought]) -> str:
+def stands(claim: Thought, known: Iterable[Thought] | Mapping[str, Thought]) -> bool:
+    """Does the claim still stand? It does until another claim supersedes it.
+
+    A disputed claim still stands. Disputing marks a disagreement;
+    superseding retires the claim.
+    """
+    return not pointing_at(claim, known).get("supersedes")
+
+
+@dataclass(frozen=True)
+class Reading:
+    """One claim read in full, given the kinds declared and the claims known.
+
+    kinds        every kind it is, most specific first; more than one when it has more than one shape
+    filed_as     the kind whoever recorded it called it, if anyone did
+    presumed     it was filed as a kind its structure does not show, or one not declared here
+    pointed_at   the claims that carry an edge to it, by verb: what it is to each of them
+    stands       false once another claim supersedes it
+    """
+
+    kinds: tuple[str, ...]
+    filed_as: str | None = None
+    presumed: bool = False
+    pointed_at: Mapping[str, list[Thought]] = field(default_factory=dict)
+    stands: bool = True
+
+
+def reading(
+    claim: Thought,
+    *,
+    kinds: Iterable[type[Thought]] | None = None,
+    known: Iterable[Thought] | Mapping[str, Thought] = (),
+) -> Reading:
+    """Everything that can be said about one claim, in one place.
+
+    A claim can be more than one thing. Its own structure may fit two
+    kinds at once, and it is something different to each claim that
+    points at it: a reason to one, a rejected alternative to another.
+    None of that is stored. It is read from the claim, the kinds this
+    reader has declared, and the claims this reader can see, so two
+    readers may read the same claim differently and both be right.
+    """
+    pool = list(kinds) if kinds is not None else list(all_kinds().values())
+    index = _index(known)
+    fits = qualifies(claim, kinds=pool, known=index)
+    label = claim.record.filed_as
+    filed = next((k for k in reversed(pool) if k.kind_name() == label), None)
+
+    # Held on the label alone when the kind is not declared here.
+    presumed = label is not None
+    if filed is not None:
+        report = check(claim, filed, known=index)
+        presumed = report.presumed
+        # A kind that adds nothing required is never guessed from structure.
+        # Filed as one and fitting it, the claim is one.
+        if report.fits and not any(issubclass(k, filed) for k in fits):
+            fits = [k for k in fits if not issubclass(filed, k)] + [filed]
+
+    attached = pointing_at(claim, index)
+    return Reading(
+        kinds=tuple(k.kind_name() for k in fits),
+        filed_as=label,
+        presumed=presumed,
+        pointed_at=attached,
+        stands=not attached.get("supersedes"),
+    )
+
+
+def resolved_by(
+    question: Thought, known: Iterable[Thought] | Mapping[str, Thought]
+) -> list[Thought]:
+    """The claims that resolve a question and still stand."""
+    return pointing_at(question, known).get("resolves", [])
+
+
+def status(question: Thought, known: Iterable[Thought] | Mapping[str, Thought]) -> str:
     """`open` or `answered`. Worked out from edges every time; never stored."""
     return "answered" if resolved_by(question, known) else "open"
 
 
-__all__ = ["Claim", "Ref", "Report", "check", "qualifies", "read", "resolved_by", "status"]
+__all__ = [
+    "Claim",
+    "Reading",
+    "Ref",
+    "Report",
+    "check",
+    "pointing_at",
+    "qualifies",
+    "read",
+    "reading",
+    "resolved_by",
+    "stands",
+    "status",
+]

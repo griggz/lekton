@@ -14,3 +14,5 @@ uv run python examples/thought_to_decision.py
 | [kinds_for_a_mind.py](kinds_for_a_mind.py) | One person's own kinds from [mind.yaml](mind.yaml): insight, regularity, practice, event, position, answer |
 | [read_a_foreign_claim.py](read_a_foreign_claim.py) | A kind you have never seen, and a claim filed as a kind its structure does not show yet |
 | [check_model_output.py](check_model_output.py) | The loop for an agent: schema, check, feedback |
+| [what_points_at_a_claim.py](what_points_at_a_claim.py) | Where a claim stands, read from what other people attached to it |
+| [one_claim_many_readings.py](one_claim_many_readings.py) | One claim that is two kinds at once, and a different thing to each claim that points at it |

@@ -36,6 +36,14 @@ A runnable version is in [`examples/check_model_output.py`](../examples/check_mo
 | `unverified` is not empty | An edge points at a claim you did not pass in `known`. Look it up and check again |
 | `revised` is not empty | Something this claim rests on has changed since. Tell the person |
 
+## Where a claim stands
+
+`check` says what a claim is. `pointing_at(claim, known)` says where it stands: the claims that back it, dispute it, stand on it, or replaced it, grouped by verb. Use it before you tell a person a claim is settled or uncontested. `stands(claim, known)` is true until something supersedes it.
+
+Nothing another claim attaches changes what a claim is. Do not relabel a claim because of what points at it.
+
+`reading(claim, known=...)` returns the whole picture at once: every kind the claim is, what it was filed as, whether that is presumed, what points at it, and whether it stands. A claim may be more than one kind. Report all of them; do not pick one.
+
 ## Fields the model should not fill
 
 The record is a set of facts about the capture, not content. Set it in your own code:
