@@ -172,9 +172,45 @@ Makes a new claim of a more specific kind. The new claim has its own id and reco
 
 Raises `pydantic.ValidationError` if the added fields do not satisfy the kind, and `TypeError` if `kind` does not specialize the thought's own kind. It does not check parts or owed edges. Run `check` on the result.
 
+### `pointing_at(claim, known, *, standing=True) -> dict[str, list[Thought]]`
+
+The claims in `known` that carry an edge to this one, grouped by verb. This is the other end of every edge: who backs a claim, who disputes it, what stands on it, what replaced it. A verb nothing uses is absent from the result. `known` is an iterable of claims, or a mapping of id to claim.
+
+| Rule | Meaning |
+|---|---|
+| Only standing claims count | An objection that was itself superseded is left out. Pass `standing=False` for the whole record |
+| A replacement always counts | A `supersedes` edge is kept even when the claim that carries it was replaced in turn. Replacing the replacement does not bring the first claim back |
+| A narrower verb is also the broader one | A claim that `resolves` a question is listed under `responds_to` as well |
+| A claim does not point at itself | An edge from a claim to itself is ignored |
+| Any verb is read | A verb a kind declared for itself is grouped like a core verb |
+
+What points at a claim says where it stands, not what it is. `check`, `qualifies`, and `read` look only at what a claim carries and what it points at, so nothing another person attaches changes its kind.
+
+### `reading(claim, *, kinds=None, known=()) -> Reading`
+
+One claim read in full. It puts in one place what `qualifies`, `check`, `pointing_at`, and `stands` each say. `claim` is a `Thought`; build one from plain data with `read` first. `kinds` defaults to every kind defined in the process.
+
+A claim can be more than one thing. Its structure may fit two kinds at once, and it is something different to each claim that points at it. Two readers who have declared different kinds read the same claim differently, and both are right.
+
+### `Reading`
+
+| Field | Meaning |
+|---|---|
+| `kinds` | The name of every kind the claim is. More than one when its structure has more than one shape. A kind that structure cannot pick is listed when the claim was filed as it and fits it |
+| `filed_as` | The kind whoever recorded it called it, or `None` |
+| `presumed` | `True` when it was filed as a kind its structure does not show, or as a kind not declared here |
+| `pointed_at` | The claims that carry an edge to it, by verb, as `pointing_at` returns them. What it is to each of them |
+| `stands` | `False` once another claim supersedes it |
+
+Nothing in a `Reading` is stored on the claim. What a reader cannot look up changes how complete a claim is, in `check`, and does not change the kinds it reads as.
+
+### `stands(claim, known) -> bool`
+
+`True` until a claim in `known` supersedes it. A disputed claim still stands.
+
 ### `resolved_by(question, known) -> list[Thought]`
 
-The claims in `known` that resolve the question and still stand. A claim stands until another claim supersedes it.
+The claims in `known` that resolve the question and still stand. The same as `pointing_at(question, known).get("resolves", [])`.
 
 ### `status(question, known) -> "open" | "answered"`
 

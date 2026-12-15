@@ -20,6 +20,8 @@ Install with `pip install lekton`. It needs Python 3.10 or later. Import everyth
 - [kinds_for_a_mind.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/kinds_for_a_mind.py): one person's own kinds (insight, regularity, practice, event, position, answer) from a template that declares only what it adds
 - [read_a_foreign_claim.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/read_a_foreign_claim.py): read a claim of a kind you have never seen, and one filed as a kind its structure does not show yet
 - [check_model_output.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/check_model_output.py): give a model a schema, check what it returns, and send back what is missing
+- [what_points_at_a_claim.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/what_points_at_a_claim.py): read who backs a claim, who disputes it, and whether it still stands, from the edges other claims carry
+- [one_claim_many_readings.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/one_claim_many_readings.py): read one claim in full: the kinds it fits at once, what it is to each claim that points at it, and how the reading changes with the kinds a reader has declared
 
 ## Optional
 
