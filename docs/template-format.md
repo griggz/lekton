@@ -114,7 +114,7 @@ thought:
   record:
     author: text
     recorded_at: datetime
-    captured_from: text?
+    captured_from: text?        # or a pointer to a source, below
     version: integer
   body: text
   about:
@@ -127,7 +127,7 @@ thought:
     modality: asserted|hypothesis|forecast|reported|unstated
     basis: stated|inferred?
     valid_at: date?
-  sourced_from?: [text]
+  sourced_from?: [text]         # each entry text, or a pointer to a source
   links?:
   - verb: text
     to:
@@ -138,13 +138,15 @@ thought:
     by: text?
 ```
 
+A pointer to a source is `system: text`, `key: text`, `at: text?`, `content_hash: text?`. See [Sources](sources.md).
+
 | Group | What it holds |
 |---|---|
 | `record` | Facts about the claim: who, when, out of what, which version. Not arguable |
 | `body` | What was said, verbatim |
 | `about` | Everything the claim touches. At least one thing |
 | `assertion` | Optional. The body reduced to one statement someone can agree or disagree with |
-| `sourced_from` | Evidence the claim rests on. It can go stale |
+| `sourced_from` | Evidence the claim rests on, as text or as pointers to sources. It can go stale |
 | `links` | Edges to other claims. The verb is a role from `parts`, an edge from `requires`, or `evolved_from` and `supersedes`, which any claim may carry. `basis` says whether the speaker drew the edge or a reader inferred it; `by` says who, when it was not the author |
 
 ## What the format cannot say yet
@@ -152,5 +154,6 @@ thought:
 - A mood. An instruction or a practice is a claim with no truth value, and the assertion's modality only says how sure the speaker is that something is so.
 - Default values and numeric ranges.
 - Reference types such as a person or a thing. They are `text` for now.
+- A kind of source. Declare one in Python by subclassing `Source`.
 - Which field carries a kind's identity.
 - A namespace or a version for the kind itself.

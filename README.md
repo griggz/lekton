@@ -238,7 +238,7 @@ A report separates four things:
 | `missing` | Fields or parts it lacks. Without them it is not this kind |
 | `owed` | Required edges not in place. It is this kind, but incomplete |
 | `unverified` | Edges that exist but point at claims that could not be looked up |
-| `revised` | Linked claims that now have a newer version than the one pinned |
+| `revised` | Linked claims that now have a newer version than the one pinned, and sources that changed since they were read |
 
 A claim can be filed as a kind before its structure shows it: a decision recorded before anyone wrote down what it passed over. The label is kept on the record as `filed_as`, `read` holds the claim as that kind, and the report says it is presumed until the part is linked.
 
@@ -268,6 +268,29 @@ Related functions:
 - `status(question, claims)` returns `open` or `answered`. It is worked out from edges every time and never stored.
 - `pointing_at(claim, claims)` returns the claims that carry an edge to this one, grouped by verb: who backs it, who disputes it, what stands on it, what replaced it. `stands(claim, claims)` is true until something supersedes it.
 - `reading(claim, known=claims)` returns all of it in one place: every kind the claim is, what it was filed as, what it is to each claim that points at it, and whether it stands. A claim can be two kinds at once, and a reason to one claim while it is a rejected alternative to another.
+
+## Sources
+
+A source is the material a claim came out of: a session, a meeting transcript, a thread, a document, a record. It is not a claim. Nobody disputes a transcript, only what was said in it. It is held once, and each claim drawn out of it keeps a pointer to the spot it was said.
+
+```python
+from lekton import MeetingTranscript, drawn_from
+
+call = MeetingTranscript(
+    system="notetaker", key="2026-12-14-planning", content_hash="a41f"
+)
+claim = Thought(
+    record=Record(author="dana", captured_from=call.ref(at="00:14:32")),
+    body="We will stop sending the weekly PDF report.",
+    about=["weekly report"],
+)
+
+drawn_from(call, [claim])["captured_from"]    # everything said in that meeting
+```
+
+Every source carries a kind, the system it lives in, a key, a link to the material, and a content hash. Five kinds ship, sorted by the sort of material and not by the app that holds it: `Session`, `MeetingTranscript`, `Thread`, `Document`, and `DataRecord`. Subclass `Source` for a kind of your own, or use a plain `Source` with any kind and whatever fields you need.
+
+The pointer is pinned to the content it read. Pass the sources to `check` and a source that has changed since shows up in `revised`. Plain text still works in both `captured_from` and `sourced_from`. More in [Sources](https://github.com/griggz/lekton/blob/main/docs/sources.md).
 
 ## Kinds as data
 
@@ -326,7 +349,8 @@ Types: `text`, `integer`, `number`, `boolean`, `date`, `datetime`, a list `[text
 - Storage, a graph, or an MCP server. This is the model layer only.
 - Versioning beyond the pin on an edge.
 - Namespaces for kinds, and versions of a kind's own definition.
-- Reference types (`person`, `thing`, `source`). They are plain text for now.
+- Reference types for a person and a thing. They are plain text for now.
+- For sources: a structured way to name the spot inside one, and a source kind declared in a template.
 
 ## For agents
 

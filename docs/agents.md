@@ -51,7 +51,7 @@ The record is a set of facts about the capture, not content. Set it in your own 
 - `id`: let it generate.
 - `record.author`: the person the agent is working for, or the agent itself if it is the one asserting.
 - `record.recorded_at`: let it default to now.
-- `record.captured_from`: the call, document, or session.
+- `record.captured_from`: the call, document, or session. When you know which one, build a `Source` for it once and give each claim `source.ref(at=...)` with the spot it was said. Plain text is for when a name is all you have. See [Sources](sources.md).
 
 The model fills `body`, `about`, the `assertion` if there is one, the fields the kind adds, and one claim per part in each role. Each part gets the same record treatment: your code sets who and when.
 

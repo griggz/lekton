@@ -38,6 +38,8 @@ Run `check(claim, Kind)` when unsure. It returns a report and does not raise on 
 - Record each part as its own claim with the person's words in its `body`. The reason for a decision is a claim someone can contradict later, not a field.
 - Leave `modality` as `unstated` unless there is a sign of the speaker's footing. Set `basis` to `stated` when their own words carried it and `inferred` when you read it in.
 - Set the record yourself: the author is the person you are working for, and `captured_from` is the call, document, or session. These are facts, not content for a model to write.
+- When you know which call, document, or session it was, build a `Source` for it once and point each claim at it with `source.ref(at=...)`, naming the spot it was said. Pick the kind by the sort of material (`Session`, `MeetingTranscript`, `Thread`, `Document`, `DataRecord`) and put the app in `system`. Never make up a key, a link, or a hash you were not given.
+- A source is not a claim. Do not record a transcript or a document as a thought because claims came out of it.
 
 ## Change by adding
 
@@ -76,7 +78,7 @@ An edge runs from the claim that carries it to the claim it names. There are nin
 | `presumed` | It was filed as this kind and a field or part is missing | Store it, say it is presumed, and look for what is missing |
 | `owed` | It is this kind, with an edge outstanding | Store it and tell the person what is owed |
 | `unverified` | An edge points at a claim you did not supply | Pass it in `known` and check again |
-| `revised` | Something it rests on has a newer version | Tell the person |
+| `revised` | Something it rests on has a newer version, or a source it points at has changed since it was read | Tell the person |
 
 Report what you found in those terms. Do not present an incomplete claim as complete, or a presumed one as one that fits.
 
