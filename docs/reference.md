@@ -17,7 +17,7 @@ The primitive. Subclass it to make a kind.
 | `body` | `str` | Required, not empty |
 | `about` | `list[About]` | Required, at least one. A plain string is read as a thing |
 | `assertion` | `Assertion \| None` | Optional |
-| `sourced_from` | `list[str]` | Defaults to empty |
+| `sourced_from` | `list[str \| SourceRef]` | Defaults to empty. Evidence: pointers to sources, or plain text. A `Source` passed in is kept as a pointer to it |
 | `links` | `list[Link]` | Defaults to empty |
 
 Unknown fields are kept, not dropped. That is how a kind this process has never seen survives a round trip.
@@ -52,9 +52,11 @@ A thought that adds no fields. It is made of `passed_over: Thought` (at least on
 |---|---|---|
 | `author` | `str` | Required |
 | `recorded_at` | `datetime` | Now, in UTC |
-| `captured_from` | `str \| None` | `None` |
+| `captured_from` | `str \| SourceRef \| None` | `None` |
 | `version` | `int` | `1` |
 | `filed_as` | `str \| None` | `None` |
+
+`captured_from` is the one source the claim was made from: a pointer to it, or plain text when nobody recorded more than a name. A `Source` passed in is kept as a pointer to it. See [Sources](sources.md).
 
 `filed_as` is the kind whoever recorded the claim called it. Building a claim as a kind sets it to that kind's name, on a copy of the record you passed in. A plain `Thought` leaves it empty, and a label already there is left alone. It is a label: `check` never reads it to decide what a claim is.
 
@@ -87,6 +89,53 @@ An `unstated` modality with a basis is refused.
 | `by` | `str \| None` | `None` |
 
 The verb is the word for the edge. The core verbs are listed by `verbs()` and defined in [Verbs](verbs.md). A kind names the ones that make it what it is in `composed_of` and `requires`, any claim may carry the rest, and a kind may declare a verb of its own. `basis` says how the edge is known, with the same words an assertion uses; `by` names who drew it when that is not the claim's author. Both default to nothing claimed. A `Link` keeps fields it does not know, so a graph that scores its edges carries the score there; the library has no scale of its own.
+
+## Sources
+
+A source is the material a claim came out of. It is not a claim: nothing checks it and no verb points at it. The page on [Sources](sources.md) has the reasoning and the kinds in full.
+
+### `Source`
+
+| Field | Type | Default |
+|---|---|---|
+| `kind` | `str` | The class's own name for a declared kind, `source` for a plain one |
+| `system` | `str` | Required, not empty |
+| `key` | `str` | Required, not empty |
+| `uri` | `str \| None` | `None` |
+| `content_hash` | `str \| None` | `None` |
+
+Unknown fields are kept. A plain `Source` takes any `kind`. A declared kind refuses a `kind` other than its own with `pydantic.ValidationError`. Defining a subclass that redefines an inherited field raises `TypeError`.
+
+| Member | Returns | Meaning |
+|---|---|---|
+| `Source.kind_name()` | `str` | The kind's name. `MeetingTranscript` is `meeting_transcript` |
+| `source.ref(at=None)` | `SourceRef` | A pointer to this source, pinned to its current `content_hash`. `at` names the spot inside it |
+
+The shipped kinds each add optional fields:
+
+| Kind | Adds |
+|---|---|
+| `Session` | `project: str \| None` |
+| `MeetingTranscript` | `meeting: str \| None`, `participants: list[str]` |
+| `Thread` | `channel: str \| None`, `participants: list[str]` |
+| `Document` | `title: str \| None`, `author: str \| None` |
+| `DataRecord` | `table: str \| None` |
+
+### `SourceRef`
+
+`system: str`, `key: str`, `at: str | None`, `content_hash: str | None`. A pointer from a claim to a source. `at` is free text. `content_hash` is what the source hashed to when the claim was drawn from it.
+
+### `source_kinds() -> dict[str, type[Source]]`
+
+Every kind of source defined in the process, by name, the plain source first. Kept apart from `kinds()`: a source is never a kind of claim.
+
+### `read_source(data, *, kinds=None) -> Source`
+
+Builds a source as the kind it names. `data` is a `Source` or a plain mapping. A kind this process has never seen comes back as a plain `Source` with its kind and every field intact. Raises `pydantic.ValidationError` if the data is not a source or does not fit the kind it names.
+
+### `drawn_from(source, known) -> dict[str, list[Thought]]`
+
+The claims in `known` that point at this source. `captured_from` holds the claims made from it and `sourced_from` the claims that cite it as evidence. Both keys are always present. Every claim is listed, standing or not. A claim that names its source in plain text is not found.
 
 ## Verbs
 
@@ -124,9 +173,9 @@ class Bet(Thought):
 
 ## Checking
 
-### `check(claim, kind=None, *, known=()) -> Report`
+### `check(claim, kind=None, *, known=(), sources=()) -> Report`
 
-Checks a claim against a kind by its structure. `claim` is a `Thought` or a plain mapping. `kind` defaults to the claim's own class, or `Thought` for a mapping. `known` is the claims that edges can be looked up in: an iterable, or a mapping of id to claim.
+Checks a claim against a kind by its structure. `claim` is a `Thought` or a plain mapping. `kind` defaults to the claim's own class, or `Thought` for a mapping. `known` is the claims that edges can be looked up in: an iterable, or a mapping of id to claim. `sources` is the sources that the claim's pointers can be looked up in. A source that is not supplied is not held against the claim.
 
 It does not raise when a claim falls short. A `kind` key in a mapping decides nothing, because a label is not evidence. It is kept as `record.filed_as`, unless the record already has one.
 
@@ -138,7 +187,7 @@ It does not raise when a claim falls short. A `kind` key in a mapping decides no
 | `missing` | Fields or parts the claim lacks. Without them it is not this kind |
 | `owed` | Required edges not in place. It is this kind, but incomplete |
 | `unverified` | Edges that exist but point at claims not found in `known` |
-| `revised` | Linked claims that now have a newer version than the one pinned |
+| `revised` | Linked claims that now have a newer version than the one pinned, and sources in `sources` whose content hash differs from the one a pointer was pinned to |
 | `detail` | The reason behind each `missing` entry |
 | `filed` | `True` when the claim was filed as this kind, or as one that specializes it |
 | `fits` | `True` when nothing is missing |
@@ -168,7 +217,7 @@ A label also settles what structure cannot. A kind that adds only optional field
 
 ### `promote(thought, kind, *, author=None, captured_from=None, **adds) -> claim`
 
-Makes a new claim of a more specific kind. The new claim has its own id and record, carries the thought's content, and links back with `evolved_from`. Pass the fields the kind adds, if any, as keyword arguments; pass an existing field again to override it. Parts are edges, so add them afterwards with `with_link`.
+Makes a new claim of a more specific kind. The new claim has its own id and record, carries the thought's content, and links back with `evolved_from`. `captured_from` is plain text, a `SourceRef`, or a `Source`. Pass the fields the kind adds, if any, as keyword arguments; pass an existing field again to override it. Parts are edges, so add them afterwards with `with_link`.
 
 Raises `pydantic.ValidationError` if the added fields do not satisfy the kind, and `TypeError` if `kind` does not specialize the thought's own kind. It does not check parts or owed edges. Run `check` on the result.
 

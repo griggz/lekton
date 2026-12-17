@@ -16,3 +16,4 @@ uv run python examples/thought_to_decision.py
 | [check_model_output.py](check_model_output.py) | The loop for an agent: schema, check, feedback |
 | [what_points_at_a_claim.py](what_points_at_a_claim.py) | Where a claim stands, read from what other people attached to it |
 | [one_claim_many_readings.py](one_claim_many_readings.py) | One claim that is two kinds at once, and a different thing to each claim that points at it |
+| [where_a_claim_came_from.py](where_a_claim_came_from.py) | A source held once, claims that point at the spot they were said, and what `check` reports when the source changes |

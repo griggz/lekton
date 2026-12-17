@@ -20,7 +20,7 @@ Run the tests before you call anything done. They also run every script in `exam
 
 | Path | Contents |
 |---|---|
-| `lekton/` | The package. `thought.py` is the primitive, `kinds.py` the shipped kinds, `vocabulary.py` the core verbs, `check.py` the structural check, `declare.py` the template format |
+| `lekton/` | The package. `thought.py` is the primitive, `kinds.py` the shipped kinds, `vocabulary.py` the core verbs, `source.py` the material claims come out of, `check.py` the structural check, `declare.py` the template format |
 | `tests/` | pytest suite |
 | `examples/` | Runnable scripts, one idea each |
 | `docs/` | Markdown documentation |
@@ -31,7 +31,7 @@ Run the tests before you call anything done. They also run every script in `exam
 
 ## What the library is for
 
-A claim is content someone put into words that is about things and can be taken up: disputed, answered, or followed. A thing has an identity and is pointed at; claims are about things. The library fixes the shape of a claim and reports what is missing. It does not police how carefully anyone uses it.
+A claim is content someone put into words that is about things and can be taken up: disputed, answered, or followed. A thing has an identity and is pointed at; claims are about things. A source is the material a claim came out of; it is held once and pointed at. The library fixes the shape of a claim and reports what is missing. It does not police how carefully anyone uses it.
 
 | | What the library does |
 |---|---|
@@ -50,6 +50,7 @@ Hold to this when you add anything. Do not add a strict mode, a quality score, o
 - **Required edges are owed, not gates.** A missing edge belongs in `Report.owed`. A missing part belongs in `Report.missing`.
 - **A field is about the claim; a claim about the world is a part.** If someone could disagree with it on its own, it is a thought in a role, not a string field. `Decision` adds no fields for this reason.
 - **Verbs are few, and each has a written test.** The core verbs live in `lekton/vocabulary.py` and `docs/verbs.md`, held together by a test. Do not add one without a test that tells it from its nearest neighbour, and do not split one by kind of reason or kind of dispute. They are declared, never enforced.
+- **A source is not a claim, and its kind is a fact.** Do not give a source verbs, a report, or a structural check. What someone says about a source is a claim. Sort a shipped kind of source by the sort of material, never by the app that holds it; the app is the `system`.
 - **Defaults must not overclaim.** `modality` defaults to `unstated` for this reason.
 - **Docs and examples must be true.** If you change behavior, update `docs/reference.md`, the README, and any example it touches. Add an example to `llms.txt` when you add one.
 - **This is a public repository.** Do not add names of private projects, customers, or people.

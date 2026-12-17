@@ -14,6 +14,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .relations import Composition, Requirement, Role
+from .source import Source, SourceRef
 
 
 def _now() -> datetime:
@@ -29,11 +30,20 @@ class Record(BaseModel):
 
     author: str
     recorded_at: datetime = Field(default_factory=_now)
-    captured_from: str | None = None  # the call, doc, or session it came out of
+    # The call, doc, or session it came out of: a pointer to a source, or
+    # plain text when nobody recorded more than a name.
+    captured_from: str | SourceRef | None = None
     version: int = 1
     # The kind whoever recorded the claim called it. That someone filed it
     # as a decision is a fact; whether it is one is for `check` to say.
     filed_as: str | None = None
+
+    @field_validator("captured_from", mode="before")
+    @classmethod
+    def _a_source_is_pointed_at(cls, value: Any) -> Any:
+        # Lets callers pass the source itself. The claim keeps a pointer,
+        # pinned to the content as it reads now; the source is held once.
+        return value.ref() if isinstance(value, Source) else value
 
 
 class About(BaseModel):
@@ -125,7 +135,8 @@ class Thought(BaseModel):
     body: str = Field(min_length=1)  # what was said, verbatim
     about: list[About] = Field(min_length=1)  # everything it touches; at least one
     assertion: Assertion | None = None
-    sourced_from: list[str] = Field(default_factory=list)  # evidence; can go stale
+    # Evidence, as pointers to sources or plain text. It can go stale.
+    sourced_from: list[str | SourceRef] = Field(default_factory=list)
     links: list[Link] = Field(default_factory=list)
 
     # Set by load_kind when the kind's name does not come from a class name.
@@ -152,6 +163,14 @@ class Thought(BaseModel):
         # Lets callers write about=["traverse tool"] for the common case.
         if isinstance(value, list):
             return [{"thing": item} if isinstance(item, str) else item for item in value]
+        return value
+
+    @field_validator("sourced_from", mode="before")
+    @classmethod
+    def _sources_are_pointed_at(cls, value: Any) -> Any:
+        # The same convenience the record gives: pass a source, keep a pointer.
+        if isinstance(value, list):
+            return [item.ref() if isinstance(item, Source) else item for item in value]
         return value
 
     @model_validator(mode="after")

@@ -9,6 +9,7 @@ Install with `pip install lekton`. It needs Python 3.10 or later. Import everyth
 - [README](https://raw.githubusercontent.com/griggz/lekton/main/README.md): what the library is, the three relations, and a short tour
 - [Template format](https://raw.githubusercontent.com/griggz/lekton/main/docs/template-format.md): how to declare a kind as YAML, the field types, and the rules
 - [Verbs](https://raw.githubusercontent.com/griggz/lekton/main/docs/verbs.md): the nine core verbs for an edge between two claims, what each means, and the test for choosing between two that seem to fit
+- [Sources](https://raw.githubusercontent.com/griggz/lekton/main/docs/sources.md): the material a claim came out of, the five shipped kinds of source, the pointer a claim keeps to one, and how a changed source is reported
 - [API reference](https://raw.githubusercontent.com/griggz/lekton/main/docs/reference.md): every public name with its arguments, result, and errors
 - [Using lekton from an agent](https://raw.githubusercontent.com/griggz/lekton/main/docs/agents.md): the schema, check, and feedback loop, and which fields a model should not fill
 
@@ -22,6 +23,7 @@ Install with `pip install lekton`. It needs Python 3.10 or later. Import everyth
 - [check_model_output.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/check_model_output.py): give a model a schema, check what it returns, and send back what is missing
 - [what_points_at_a_claim.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/what_points_at_a_claim.py): read who backs a claim, who disputes it, and whether it still stands, from the edges other claims carry
 - [one_claim_many_readings.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/one_claim_many_readings.py): read one claim in full: the kinds it fits at once, what it is to each claim that points at it, and how the reading changes with the kinds a reader has declared
+- [where_a_claim_came_from.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/where_a_claim_came_from.py): hold a source once, point each claim at the spot it was said, find every claim drawn from it, and see what `check` reports when the source changes
 
 ## Optional
 

@@ -17,6 +17,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from .registry import kinds as all_kinds
+from .source import Source, SourceRef
 from .thought import Link, Record, Ref, Thought
 from .vocabulary import verbs
 
@@ -30,7 +31,8 @@ class Report:
     missing      fields or parts the claim lacks; without them it is not this kind
     owed         required edges not yet in place; it is this kind, but incomplete
     unverified   edges that exist but point at claims that could not be looked up
-    revised      linked claims that have a newer version than the one pinned
+    revised      linked claims that have a newer version than the one pinned,
+                 and sources whose content has changed since it was read
     detail       the reason behind each `missing` entry
     filed        whoever recorded it called it this kind, or one that specializes it
     """
@@ -103,16 +105,47 @@ def _empty(value: Any) -> bool:
     return value is None or value == "" or value == [] or value == {}
 
 
+def _pointers(data: Mapping[str, Any]) -> list[tuple[str, SourceRef]]:
+    """Every pointer to a source the claim carries, with the field it sits in.
+
+    A source named in plain text is skipped: text has no identity to look up.
+    """
+    record = data.get("record")
+    origin = record.get("captured_from") if isinstance(record, Mapping) else None
+    raw = [("captured_from", origin)]
+    raw += [("sourced_from", item) for item in data.get("sourced_from") or []]
+    found = []
+    for name, value in raw:
+        if isinstance(value, Mapping):
+            try:
+                value = SourceRef.model_validate(value)
+            except ValidationError:
+                continue
+        if isinstance(value, SourceRef):
+            found.append((name, value))
+    return found
+
+
+def _names(pointer: Any, source: Source) -> bool:
+    return (
+        isinstance(pointer, SourceRef)
+        and pointer.system == source.system
+        and pointer.key == source.key
+    )
+
+
 def check(
     claim: Claim,
     kind: type[Thought] | None = None,
     *,
     known: Iterable[Thought] | Mapping[str, Thought] = (),
+    sources: Iterable[Source] = (),
 ) -> Report:
     """Check a claim against a kind. Never raises on a claim that falls short.
 
     `kind` defaults to the claim's own class, or the thought for plain data.
     `known` is the set of claims that edges can be looked up in.
+    `sources` is the set of sources that pointers can be looked up in.
     """
     if kind is None:
         kind = type(claim) if isinstance(claim, Thought) else Thought
@@ -191,6 +224,21 @@ def check(
             unverified.append(label)
         elif not state:
             owed.append(label)
+
+    # Sources. A pointer pinned to content the source no longer has is
+    # reported the way a pinned claim is. It does not say the claim is
+    # wrong: the part it read may be untouched. A pointer with no pin, or
+    # a source with no hash, says nothing either way.
+    held = {(source.system, source.key): source for source in sources}
+    for name, pointer in _pointers(data):
+        source = held.get((pointer.system, pointer.key))
+        if source is None or not pointer.content_hash or not source.content_hash:
+            continue
+        if source.content_hash != pointer.content_hash:
+            revised.append(
+                f"{name}: {pointer.system} {pointer.key} "
+                f"read at {pointer.content_hash}, now {source.content_hash}"
+            )
 
     # Filed as a bet is filed as whatever a bet specializes too.
     label = _filed_as(data)
@@ -402,6 +450,29 @@ def reading(
     )
 
 
+def drawn_from(
+    source: Source, known: Iterable[Thought] | Mapping[str, Thought]
+) -> dict[str, list[Thought]]:
+    """The claims in `known` that point at this source, by how.
+
+    `captured_from` holds the claims made out of it: everything said in
+    one meeting. `sourced_from` holds the claims that cite it as evidence.
+    Both keys are always there.
+
+    Every claim is listed, standing or not. This is the record of what
+    came out of the material, not a tally of what still holds. A claim
+    that names its source in plain text is not found, because text has no
+    identity to match.
+    """
+    found: dict[str, list[Thought]] = {"captured_from": [], "sourced_from": []}
+    for claim in _index(known).values():
+        if _names(claim.record.captured_from, source):
+            found["captured_from"].append(claim)
+        if any(_names(pointer, source) for pointer in claim.sourced_from):
+            found["sourced_from"].append(claim)
+    return found
+
+
 def resolved_by(
     question: Thought, known: Iterable[Thought] | Mapping[str, Thought]
 ) -> list[Thought]:
@@ -420,6 +491,7 @@ __all__ = [
     "Ref",
     "Report",
     "check",
+    "drawn_from",
     "pointing_at",
     "qualifies",
     "read",
