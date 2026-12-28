@@ -7,6 +7,7 @@ from pathlib import Path
 
 from lekton import (
     Decision,
+    Instruction,
     Question,
     Record,
     Role,
@@ -175,8 +176,8 @@ def test_the_shipped_template_file_says_what_the_shipped_classes_say():
     import lekton
 
     shipped = yaml.safe_load((Path(lekton.__file__).parent / "kinds.yaml").read_text())
-    assert shipped == {**declare(Question), **declare(Decision)}
-    assert list(shipped) == ["question", "decision"]  # dependency order
+    assert shipped == {**declare(Question), **declare(Decision), **declare(Instruction)}
+    assert list(shipped) == ["question", "decision", "instruction"]  # dependency order
 
 
 def test_a_kind_must_name_a_parent_that_exists():

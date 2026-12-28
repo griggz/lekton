@@ -33,7 +33,7 @@ A kind depends on its parent, on the kinds that fill its roles, and on the kinds
 
 `to_yaml` writes a template closed by default: the kinds you ask for plus everything they depend on, each after what it needs, so `to_yaml(Decision)` declares `question` first. Pass `closed=False` to write only the kinds named.
 
-A template that declares a kind the loader already has, the same way, is importing it: the loader hands back the kind it knows instead of building a second one. The shipped kinds live in `lekton/kinds.yaml` in this format, so a template of your own can name `question` and `decision` without declaring them. The same name with a different shape is refused.
+A template that declares a kind the loader already has, the same way, is importing it: the loader hands back the kind it knows instead of building a second one. The shipped kinds live in `lekton/kinds.yaml` in this format, so a template of your own can name `question`, `decision`, and `instruction` without declaring them. The same name with a different shape is refused.
 
 ## Fields
 
@@ -151,7 +151,6 @@ A pointer to a source is `system: text`, `key: text`, `at: text?`, `content_hash
 
 ## What the format cannot say yet
 
-- A mood. An instruction or a practice is a claim with no truth value, and the assertion's modality only says how sure the speaker is that something is so.
 - Default values and numeric ranges.
 - Reference types such as a person or a thing. They are `text` for now.
 - A kind of source. Declare one in Python by subclassing `Source`.

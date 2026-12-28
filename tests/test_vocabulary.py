@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from lekton import Decision, Link, Question, Ref, Verb, verbs
+from lekton import Decision, Instruction, Link, Question, Ref, Verb, verbs
 
 ROOT = Path(__file__).parent.parent
 
@@ -52,7 +52,7 @@ def test_conflict_is_one_directed_verb():
 
 
 def test_the_shipped_kinds_are_made_of_core_verbs_only():
-    for kind in (Question, Decision):
+    for kind in (Question, Decision, Instruction):
         used = set(kind.composition()) | set(kind.requirements())
         assert used <= set(verbs())
 

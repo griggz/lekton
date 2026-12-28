@@ -46,6 +46,10 @@ A thought plus `settled_by: str` (required) and `owner: str | None`. It has no s
 
 A thought that adds no fields. It is made of `passed_over: Thought` (at least one alternative, each a claim of its own) and owes `because: Thought` and `resolves: Question`. What was chosen is its own `body`.
 
+### `Instruction`
+
+A thought plus `followed_when: str` (required), what would count as following it, and `addressed_to: str | None`. It can be followed or refused, and is neither true nor false. If it carries an assertion, leave the modality `unstated`.
+
 ### `Record`
 
 | Field | Type | Default |
@@ -276,7 +280,7 @@ Worked out from edges every time. Never stored.
 | `load_kind(source, *, kinds=None)` | The single kind a template declares |
 | `kinds()` | Every kind defined in the process, by name |
 
-A kind the process already knows, declared the same way, is reused rather than built again: loading the shipped template hands back `Question` and `Decision` themselves. The same name with a different declaration is an error, since there are no namespaces yet.
+A kind the process already knows, declared the same way, is reused rather than built again: loading the shipped template hands back `Question`, `Decision`, and `Instruction` themselves. The same name with a different declaration is an error, since there are no namespaces yet.
 
 `load_kinds` raises `ValueError` for an unknown parent, a missing `specializes`, an unknown type, a key the format does not know, a part or owed edge that points at a kind not declared or known (a decision needs its question), a name already defined with a different shape, or a verb that did not come through as text (YAML reads a bare `on`, `off`, `yes`, or `no` as a boolean; quote it), and `TypeError` for a field that redefines an inherited one.
 

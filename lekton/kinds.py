@@ -1,5 +1,5 @@
 """The kinds that ship with the library. These are opinions about what a
-question and a decision are; everything else is yours to define.
+question, a decision, and an instruction are; everything else is yours to define.
 """
 
 from __future__ import annotations
@@ -34,3 +34,16 @@ class Decision(Thought):
 
     parts = composed_of(passed_over=Thought)
     needs = requires(because=Thought, resolves=Question)
+
+
+class Instruction(Thought):
+    """A thought that can be followed or refused.
+
+    The test: can you say what would count as following it?
+
+    It has no truth value, so nothing is asserted by it. Whether it was
+    followed is a claim of its own, not a field here.
+    """
+
+    followed_when: str = Field(min_length=1)  # what would count as following it
+    addressed_to: str | None = None  # who is expected to follow it
