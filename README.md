@@ -332,6 +332,18 @@ Hazard = built["hazard"]
 
 Types: `text`, `integer`, `number`, `boolean`, `date`, `datetime`, a list `[text]`, or a choice `a|b|c`. A trailing `?` marks a field optional. A required text or list field must not be empty.
 
+Two templates written apart may use one name for different kinds. A `namespace` line keeps them apart in one process:
+
+```yaml
+namespace: acme
+risk:
+  specializes: thought
+  adds:
+    severity: text
+```
+
+This declares `acme.risk`, which is its name on every claim filed as one. A kind with no namespace keeps its plain name. More in [Template format](https://github.com/griggz/lekton/blob/main/docs/template-format.md#namespaces).
+
 ## Rules the library enforces
 
 1. A claim is about at least one thing.
@@ -348,7 +360,7 @@ Types: `text`, `integer`, `number`, `boolean`, `date`, `datetime`, a list `[text
 - For verbs: an agreed word for reading an edge backwards, narrower verbs of your own, and a way to dispute an edge. See [Verbs](https://github.com/griggz/lekton/blob/main/docs/verbs.md).
 - Storage, a graph, or an MCP server. This is the model layer only.
 - Versioning beyond the pin on an edge.
-- Namespaces for kinds, and versions of a kind's own definition.
+- Versions of a kind's own definition.
 - Reference types for a person and a thing. They are plain text for now.
 - For sources: a structured way to name the spot inside one, and a source kind declared in a template.
 
