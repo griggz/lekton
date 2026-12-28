@@ -139,7 +139,9 @@ class Thought(BaseModel):
     sourced_from: list[str | SourceRef] = Field(default_factory=list)
     links: list[Link] = Field(default_factory=list)
 
-    # Set by load_kind when the kind's name does not come from a class name.
+    # The kind's full name, when it does not come from the class name: set by
+    # load_kinds, or by hand to put a kind in a namespace ("acme.risk"). A
+    # subclass does not inherit it.
     __kind__: ClassVar[str | None] = None
 
     @classmethod
@@ -193,7 +195,10 @@ class Thought(BaseModel):
 
     @classmethod
     def kind_name(cls) -> str:
-        """The kind's name: `Decision` is `decision`, `OpenQuestion` is `open_question`."""
+        """The kind's name: `Decision` is `decision`, `OpenQuestion` is `open_question`.
+
+        A kind in a namespace has it in front: `acme.risk`.
+        """
         declared = cls.__dict__.get("__kind__")
         if declared:
             return declared

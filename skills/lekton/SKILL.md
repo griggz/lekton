@@ -96,6 +96,8 @@ risk:
 
 Every kind names the kind it specializes, and declares only what it adds: `thought`, `question`, and `decision` ship with the library, so name them without declaring them. A kind that points at another kind depends on it; a template that uses `decision` must have `question` in reach, and the loader says so if not. `to_yaml` writes a template closed, so what you write out stands alone. Give a kind at least one required field or one role under `parts`, or structure cannot tell it from its parent. Add fields; never redefine one the parent already has. Use `requires` sparingly.
 
+When the person's kinds will sit beside someone else's, open the template with a `namespace: acme` line. Its `risk` is then `acme.risk`, in `filed_as` too. Do not add one to a template already in use without saying that claims filed under the old name keep the old label.
+
 A field is about the claim itself, such as a likelihood or what would settle it. Anything someone could disagree with on its own is a claim, and goes in a role, not a field. A role that needs more than one claim says so: `seen_in: {kind: thought, min: 2}` for a kind that recurs. Do not spell a role `on`, `off`, `yes`, or `no` without quotes; YAML reads those as booleans.
 
 A template has two sections that are not kinds of claim. Load one that uses them with `load_template`:

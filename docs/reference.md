@@ -24,7 +24,7 @@ Unknown fields are kept, not dropped. That is how a kind this process has never 
 
 | Member | Returns | Meaning |
 |---|---|---|
-| `Thought.kind_name()` | `str` | The kind's name. `OpenQuestion` is `open_question` |
+| `Thought.kind_name()` | `str` | The kind's name. `OpenQuestion` is `open_question`. A kind in a namespace has it in front, such as `acme.risk` |
 | `Thought.parent()` | kind or `None` | The kind this one specializes |
 | `Thought.adds()` | `dict` | The fields this kind adds to its parent |
 | `Thought.composition()` | `dict[str, Role]` | Parts, verb to role. A `Role` has `kind` and `min`. Inherited. Empty for a kind with no parts |
@@ -287,8 +287,18 @@ Worked out from edges every time. Never stored.
 
 `kinds=` is the kinds of claim a template may name without declaring. It does not limit sources or verbs, which are always looked up in the process.
 
-A kind the process already knows, declared the same way, is reused rather than built again: loading the shipped template hands back `Question` and `Decision` themselves. The same name with a different declaration is an error, since there are no namespaces yet. Kinds of source and verbs follow the same rule. A template that fails declares no verb.
+A kind the process already knows, declared the same way, is reused rather than built again: loading the shipped template hands back `Question` and `Decision` themselves. The same name with a different declaration is an error. Kinds of source and verbs follow the same rule. A template that fails declares no verb.
 
-`load_template` raises `ValueError` for an unknown parent, a missing `specializes`, an unknown type, a key the format does not know, a part or owed edge that points at a kind not declared or known (a decision needs its question), a name already defined with a different shape, or a verb that did not come through as text (YAML reads a bare `on`, `off`, `yes`, or `no` as a boolean; quote it). It also raises `ValueError` for `sources` or `verbs` used as the name of a kind of claim, and for a verb whose `narrower_than` is missing, is not a core verb, or is itself narrower. It raises `TypeError` for a field that redefines an inherited one. `load_kinds` and `load_kind` raise the same.
+A `namespace: acme` line in a template puts its kinds under that name, so `risk` is `acme.risk` in what `load_kinds` returns, in `kinds()`, and in `filed_as`. It covers kinds of claim; kinds of source and verbs keep the names they are written with. See [Namespaces](template-format.md#namespaces). In Python, give the class its full name; a subclass does not inherit it:
+
+```python
+class Risk(Thought):
+    __kind__ = "acme.risk"
+    severity: str
+```
+
+Two classes with one name are not an error in Python: `kinds()` lists the later one. Give each a namespace to keep both.
+
+`load_template` raises `ValueError` for an unknown parent, a missing `specializes`, a `namespace` that is not a name, a kind in a namespace that specializes itself, an unknown type, a key the format does not know, a part or owed edge that points at a kind not declared or known (a decision needs its question), a name already defined with a different shape, or a verb that did not come through as text (YAML reads a bare `on`, `off`, `yes`, or `no` as a boolean; quote it). It also raises `ValueError` for `sources` or `verbs` used as the name of a kind of claim, and for a verb whose `narrower_than` is missing, is not a core verb, or is itself narrower. It raises `TypeError` for a field that redefines an inherited one. `load_kinds` and `load_kind` raise the same.
 
 The shipped kinds are also in the template format at `lekton/kinds.yaml`, and the test suite holds that file and `kinds.py` to the same declaration.

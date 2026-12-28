@@ -48,10 +48,23 @@ Types: text, integer, number, boolean, date, datetime, a list `[text]`,
 or a choice `open|won|lost`. A trailing `?` marks a field optional, on
 the type for plain values (`text?`) and on the name for lists (`tags?:`).
 A required text or list field must not be empty.
+
+A `namespace` line puts every kind in the template under one name, so two
+templates can each have a `risk` in one process:
+
+    namespace: acme
+    risk:
+      specializes: thought
+
+This declares `acme.risk`. The full name is the kind's name everywhere
+else: in the registry, on a claim's label, and in what `declare` writes.
+The line covers kinds of claim. A kind of source or a verb in the same
+template keeps the name it is written with.
 """
 
 from __future__ import annotations
 
+import re
 import types
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -251,7 +264,49 @@ def to_yaml(*kinds: type[Thought] | type[Source] | Verb, closed: bool = True) ->
 
 
 def _class_name(kind_name: str) -> str:
-    return "".join(part.capitalize() for part in kind_name.split("_"))
+    return "".join(part.capitalize() for part in re.split(r"[_.]", kind_name))
+
+
+def _full_names(template: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The template with its `namespace` line applied to the names in it.
+
+    A name this template declares is its own. Any other is left as written,
+    so what a template means never depends on what else is loaded.
+    """
+    # A mapping under `namespace` is a kind that happens to be called that.
+    if "namespace" not in template or isinstance(template["namespace"], Mapping):
+        return template
+    space = template["namespace"]
+    if not isinstance(space, str) or not re.fullmatch(r"[\w-]+(\.[\w-]+)*", space):
+        raise ValueError(f"a namespace is written `namespace: acme` or `namespace: acme.sales`, not {space!r}")
+    bodies = {name: body for name, body in template.items() if name != "namespace"}
+
+    def full(name: Any) -> Any:
+        # A dot means the name is already written in full.
+        return f"{space}.{name}" if isinstance(name, str) and name in bodies and "." not in name else name
+
+    def target(spec: Any) -> Any:
+        if isinstance(spec, Mapping) and "kind" in spec:
+            return {**spec, "kind": full(spec["kind"])}
+        return full(spec)
+
+    out: dict[str, Any] = {}
+    for name, body in bodies.items():
+        if isinstance(body, Mapping):
+            body = dict(body)
+            if "specializes" in body:
+                if body["specializes"] == name:
+                    raise ValueError(
+                        f"{name}: a kind cannot specialize itself, and in this template {name!r} is "
+                        f"{full(name)!r}. To build on the {name!r} outside the namespace, leave out the "
+                        f"`namespace` line and write the full name: `{full(name)}:`."
+                    )
+                body["specializes"] = full(body["specializes"])
+            for section in ("parts", "requires"):
+                if body.get(section):
+                    body[section] = {verb: target(spec) for verb, spec in body[section].items()}
+        out[full(name)] = body
+    return out
 
 
 def _parse(name: str, spec: Any) -> tuple[str, Any]:
@@ -375,7 +430,7 @@ def _load_verbs(entries: Mapping[Any, Any]) -> dict[str, Verb]:
                 what = "a core verb" if name in core else "a verb"
                 raise ValueError(
                     f"{name}: {what} with this name is already defined and differs from this "
-                    "declaration. Rename yours; there are no namespaces yet."
+                    "declaration. Rename yours; a `namespace` line covers kinds of claim, not verbs."
                 )
             found[name] = existing
             continue
@@ -425,7 +480,7 @@ def _load_sources(entries: Mapping[Any, Any]) -> dict[str, type[Source]]:
                 continue
             raise ValueError(
                 f"{name}: a kind of source with this name is already defined and differs from this "
-                "declaration. Rename one of them; there are no namespaces yet."
+                "declaration. Rename one of them; a `namespace` line covers kinds of claim, not kinds of source."
             )
         parent = body["specializes"]
         if parent not in known:
@@ -446,7 +501,11 @@ def load_template(
 
     Kinds are built in order, so later ones may use earlier ones. What the
     process already knows, declared the same way, is reused rather than
-    built again. The same name with a different declaration is an error.
+    built again. The same name with a different declaration is an error,
+    unless a `namespace` line in one of them keeps the two apart.
+
+    A `namespace` line covers the kinds of claim. Kinds of source and
+    verbs keep the names they are written with.
 
     `kinds` is the kinds of claim the template may name without declaring.
     It defaults to every kind defined in the process.
@@ -454,7 +513,9 @@ def load_template(
     template = yaml.safe_load(source) if isinstance(source, str) else source
     found_verbs = _load_verbs(_section(template, "verbs"))
     built_sources = _load_sources(_section(template, "sources"))
-    claims = {name: body for name, body in template.items() if name not in _SECTIONS}
+    # The sections come out first, so the namespace is applied to kinds of
+    # claim and never to a section's own name.
+    claims = _full_names({name: body for name, body in template.items() if name not in _SECTIONS})
     built = _load_claims(claims, dict(kinds) if kinds is not None else all_kinds())
 
     # Only now, so a template that fails anywhere declares no verb and
@@ -474,7 +535,7 @@ def load_kinds(
 
     The whole template is loaded. Kinds of source it declares are in
     `source_kinds()` and its verbs in `declared_verbs()`; `load_template`
-    returns all three.
+    returns all three. Kinds come back under their full names.
     """
     return load_template(source, kinds=kinds).kinds
 
@@ -508,7 +569,7 @@ def _load_claims(
                 continue
             raise ValueError(
                 f"{name}: a kind with this name is already defined and differs from this "
-                "declaration. Rename one of them; there are no namespaces yet."
+                "declaration. Rename one of them, or give this template a `namespace`."
             )
         # Resolve everything before building, so a template that fails
         # leaves no half-made kind behind in the registry.
