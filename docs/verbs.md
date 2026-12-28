@@ -79,6 +79,7 @@ The shipped kinds are made of core verbs and nothing else.
 |---|---|---|
 | `Decision` | `passed_over` | `because`, `resolves` |
 | `Question` | Nothing. It is told apart by a field | Nothing |
+| `Instruction` | Nothing. It is told apart by a field | Nothing |
 
 A question's status is worked out from the `resolves` edges that point at it, less any that a later claim `supersedes`. That is `pointing_at` with one verb picked out.
 

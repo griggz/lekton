@@ -4,7 +4,7 @@ A thought is the primitive. Every other kind is a thought plus something:
 fields it adds (is-a), claims it is made of, each in a named role
 (composed_of), or an edge it owes (requires).
 
-    from lekton import Thought, Question, Decision
+    from lekton import Thought, Question, Decision, Instruction
 """
 
 from .check import (
@@ -21,7 +21,7 @@ from .check import (
     status,
 )
 from .declare import closure, declare, load_kind, load_kinds, to_yaml
-from .kinds import Decision, Question
+from .kinds import Decision, Instruction, Question
 from .promote import promote
 from .registry import kinds
 from .relations import Role, composed_of, requires
@@ -45,6 +45,7 @@ __all__ = [
     "DataRecord",
     "Decision",
     "Document",
+    "Instruction",
     "Link",
     "MeetingTranscript",
     "Question",

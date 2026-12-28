@@ -17,3 +17,8 @@ decision:
   requires:
     because: thought
     resolves: question
+instruction:
+  specializes: thought
+  adds:
+    followed_when: text
+    addressed_to: text?

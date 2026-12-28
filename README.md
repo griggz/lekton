@@ -69,9 +69,9 @@ Things already have standards. schema.org and Wikidata describe people, organiza
 
 I have not found an open standard for how to structure a claim. Nanopublications, Wikidata's statement model, and PROV-O cover who said something and when. Nothing covers the kinds. Claims are more complex than things, and one person structures a claim differently than the next.
 
-So `lekton` builds claims in layers of abstraction. A thought is the most basic claim. The first layer above it holds kinds that add something to a thought, such as a question or a decision. Layers above that combine kinds from the first, so one claim can be made of others.
+So `lekton` builds claims in layers of abstraction. A thought is the most basic claim. The first layer above it holds kinds that add something to a thought, such as a question, a decision, or an instruction. Layers above that combine kinds from the first, so one claim can be made of others.
 
-The open work is defining that first layer: which kinds belong in it, and what each one adds. The library ships a question and a decision as the start.
+The open work is defining that first layer: which kinds belong in it, and what each one adds. The library ships a question, a decision, and an instruction as the start.
 
 Everything past the first layer should become standard by adoption, not decree. Nobody decreed schema.org. Usage made it the standard.
 
@@ -94,7 +94,7 @@ The second mark sorts claims at the top. The Stoics did this first, by what an u
 |---|---|---|
 | Agreement or dispute | an assertion | `assertion`, with a modality |
 | An answer | a question | `Question` |
-| Being followed or refused | a command | Not yet. See [Not here yet](#not-here-yet) |
+| Being followed or refused | a command | `Instruction` |
 
 The same words can be any of the three. "Send the agenda the day before" is an instruction. "Every demo that went well, the agenda went out the day before" is an assertion. "The agenda step of the demo process" is a thing. One word, "pattern," gets used for all three, which is why structure decides and the label does not.
 
@@ -184,7 +184,20 @@ class Decision(Thought):
 
 What was chosen is the decision's own body. Each alternative is a claim linked with `passed_over`, the reason is a claim linked with `because`, and the question it answers is owed. A thought with a `passed_over` edge is a decision, by structure.
 
-`Question` and `Decision` ship with the library because we hold an opinion about what they are. Everything else is yours to define.
+An instruction can be followed or refused, and is neither true nor false. What it carries that an assertion does not is what would count as following it, the way a question carries what would settle it:
+
+```python
+from lekton import Instruction
+
+send = Instruction(
+    record=Record(author="dana"),
+    body="Send the agenda the day before.",
+    about=["demos"],
+    followed_when="The agenda went out the day before the demo.",
+)
+```
+
+`Question`, `Decision`, and `Instruction` ship with the library because we hold an opinion about what they are. Everything else is yours to define.
 
 ## Verbs
 
@@ -344,7 +357,7 @@ Types: `text`, `integer`, `number`, `boolean`, `date`, `datetime`, a list `[text
 
 ## Not here yet
 
-- A mood for commands. An instruction, a practice, a rule to follow is about things and can be followed or refused, so it is a claim, but it has no truth value, and `assertion` can only say how sure the speaker is that something is so. A practice is written today as a thought whose body is the instruction; the library cannot yet tell it from an assertion by structure.
+- Whether an instruction was followed. An instruction says what would count as following it; nothing yet works out from other claims whether anyone did.
 - For verbs: an agreed word for reading an edge backwards, narrower verbs of your own, and a way to dispute an edge. See [Verbs](https://github.com/griggz/lekton/blob/main/docs/verbs.md).
 - Storage, a graph, or an MCP server. This is the model layer only.
 - Versioning beyond the pin on an edge.

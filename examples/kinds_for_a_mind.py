@@ -1,12 +1,12 @@
 """Kinds for one person's own thinking, loaded from a template that declares
-only what it adds. Thought, question, and decision are imported.
+only what it adds. Thought, question, decision, and instruction are imported.
 
 Run it:  uv run python examples/kinds_for_a_mind.py
 """
 
 from pathlib import Path
 
-from lekton import Question, Record, Thought, check, closure, load_kinds, status, to_yaml
+from lekton import Question, Record, Thought, check, closure, load_kinds, reading, status, to_yaml
 
 built = load_kinds((Path(__file__).parent / "mind.yaml").read_text())
 Insight, Regularity, Practice, Event, Position, Answer = (
@@ -60,6 +60,12 @@ report = check(practice)
 print(f"practice: fits={report.fits} owed={report.owed}")
 assert report.fits and report.owed == ("grounded_in: regularity",)
 assert check(practice.with_link("grounded_in", regularity), known=[regularity, noticed, again]).complete
+
+#    Say what would count as following it and it has the shape of the shipped
+#    instruction as well. One claim, two kinds.
+followable = Practice.model_validate({**practice.model_dump(), "followed_when": "The agenda went out the day before."})
+print(f"practice, with what counts as following it: {reading(followable).kinds}")
+assert set(reading(followable).kinds) == {"practice", "instruction"}
 
 # 3. An event owes an outcome, and is still an event without one.
 event = Event(record=record, body="Ran the Northwind demo.", about=["Northwind", "demos"],
