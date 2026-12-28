@@ -1,5 +1,5 @@
 # The kinds one person uses for their own thinking, on top of what the
-# library ships. Thought, question, and decision are not declared here:
+# library ships. Thought, question, decision, and instruction are not declared here:
 # import them. A template declares only what it adds.
 #
 # Each kind went through one test. A field is about the claim itself: when

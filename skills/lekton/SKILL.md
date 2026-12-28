@@ -1,6 +1,6 @@
 ---
 name: lekton
-description: Record, check, or define kinds of claims (thoughts, questions, decisions, and a person's own kinds) with the Python lekton library, on behalf of the person whose thinking it is.
+description: Record, check, or define kinds of claims (thoughts, questions, decisions, instructions, and a person's own kinds) with the Python lekton library, on behalf of the person whose thinking it is.
 ---
 
 # Working with claims in lekton
@@ -15,7 +15,7 @@ Check the installed version of `lekton`. Read [the documentation index](https://
 
 A claim is content someone put into words that is about things and can be taken up: agreed with or disputed, answered, followed or refused. A thing has an identity and is pointed at: a person, a tool, a team, a report, a process with steps. A thing may have an author; it still cannot be disputed, only what is said about it can. Things go in `about`; claims carry a `record`. "The onboarding process" is a thing. "The onboarding process wastes a step" is a claim about it. Do not record a thing as a claim because it was mentioned.
 
-An instruction ("send the agenda the day before") is a claim, but the library cannot yet mark it as one by structure. Record it as a thought with the instruction as its `body`, and do not give it an assertion as if it were a statement of fact.
+An instruction ("send the agenda the day before") is a claim too. Record it as an `Instruction`, with the person's words as its `body` and what would count as following it in `followed_when`. Reword what they said; do not add a condition they did not give. Do not give it an assertion as if it were a statement of fact.
 
 ## Pick the kind by what the claim carries
 
@@ -26,6 +26,7 @@ Decide by structure, not by how the claim sounds.
 | Who said it, what they said, and at least one thing it is about | Thought |
 | The above, plus what would count as an answer | Question |
 | The above, where the body is the commitment, plus at least one alternative passed over, recorded as a claim of its own | Decision |
+| What a thought carries, plus what would count as following it | Instruction |
 
 A decision adds no fields. Its alternatives are claims linked with `passed_over`, its reason is a claim linked with `because`, and the question it answers is linked with `resolves`. If nothing was passed over, its structure is a thought's. When the person called it a decision anyway, file it as one with a `kind` key and leave the part missing: it is held as a decision and reported as presumed until the alternative is found. A question with options listed and no choice made is a question.
 
@@ -94,7 +95,7 @@ risk:
     impact: text
 ```
 
-Every kind names the kind it specializes, and declares only what it adds: `thought`, `question`, and `decision` ship with the library, so name them without declaring them. A kind that points at another kind depends on it; a template that uses `decision` must have `question` in reach, and the loader says so if not. `to_yaml` writes a template closed, so what you write out stands alone. Give a kind at least one required field or one role under `parts`, or structure cannot tell it from its parent. Add fields; never redefine one the parent already has. Use `requires` sparingly.
+Every kind names the kind it specializes, and declares only what it adds: `thought`, `question`, `decision`, and `instruction` ship with the library, so name them without declaring them. A kind that points at another kind depends on it; a template that uses `decision` must have `question` in reach, and the loader says so if not. `to_yaml` writes a template closed, so what you write out stands alone. Give a kind at least one required field or one role under `parts`, or structure cannot tell it from its parent. Add fields; never redefine one the parent already has. Use `requires` sparingly.
 
 When the person's kinds will sit beside someone else's, open the template with a `namespace: acme` line. Its `risk` is then `acme.risk`, in `filed_as` too. Do not add one to a template already in use without saying that claims filed under the old name keep the old label.
 

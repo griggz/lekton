@@ -69,6 +69,7 @@ These are judgment calls the library leaves to you. It will not catch them.
 - **Leave modality `unstated` when the speaker gave no sign.** Set `basis` to `stated` only when their own words carried it ("I think", "she told me"), and `inferred` when you read it in.
 - **Keep `body` verbatim.** The assertion is where the reduction goes.
 - **Promote, do not edit.** When a thought becomes a decision, call `promote`. The thought stays as it was said.
+- **An instruction is not an assertion.** Record "send the agenda the day before" as an `Instruction`, and put what would count as following it in `followed_when`. Reword what the speaker said; do not add a condition they did not give.
 - **Look for the question first.** A decision owes one. Search the open questions you can see before writing a new one.
 
 ## Kinds a person defines

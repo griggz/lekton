@@ -46,6 +46,10 @@ A thought plus `settled_by: str` (required) and `owner: str | None`. It has no s
 
 A thought that adds no fields. It is made of `passed_over: Thought` (at least one alternative, each a claim of its own) and owes `because: Thought` and `resolves: Question`. What was chosen is its own `body`.
 
+### `Instruction`
+
+A thought plus `followed_when: str` (required), what would count as following it, and `addressed_to: str | None`. It can be followed or refused, and is neither true nor false. If it carries an assertion, leave the modality `unstated`.
+
 ### `Record`
 
 | Field | Type | Default |
@@ -287,7 +291,7 @@ Worked out from edges every time. Never stored.
 
 `kinds=` is the kinds of claim a template may name without declaring. It does not limit sources or verbs, which are always looked up in the process.
 
-A kind the process already knows, declared the same way, is reused rather than built again: loading the shipped template hands back `Question` and `Decision` themselves. The same name with a different declaration is an error. Kinds of source and verbs follow the same rule. A template that fails declares no verb.
+A kind the process already knows, declared the same way, is reused rather than built again: loading the shipped template hands back `Question`, `Decision`, and `Instruction` themselves. The same name with a different declaration is an error. Kinds of source and verbs follow the same rule. A template that fails declares no verb.
 
 A `namespace: acme` line in a template puts its kinds under that name, so `risk` is `acme.risk` in what `load_kinds` returns, in `kinds()`, and in `filed_as`. It covers kinds of claim; kinds of source and verbs keep the names they are written with. See [Namespaces](template-format.md#namespaces). In Python, give the class its full name; a subclass does not inherit it:
 
