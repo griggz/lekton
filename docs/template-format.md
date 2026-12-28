@@ -1,8 +1,10 @@
 # Template format
 
-A template is a YAML file that declares kinds of claims. The format is the standard. The kinds in it are yours.
+A template is a YAML file that declares kinds of claims, and the kinds of source and narrower verbs that go with them. The format is the standard. The kinds in it are yours.
 
-`load_kinds` builds working kinds from a template with no code. `to_yaml` writes a kind back out in the same format.
+`load_template` builds everything a template declares with no code, and `load_kinds` does the same and returns only the kinds of claim. `to_yaml` writes a kind back out in the same format.
+
+Every top-level key is a kind of claim except two: [`sources`](#kinds-of-source) and [`verbs`](#narrower-verbs) are sections. A kind of claim cannot take either name.
 
 ## A kind
 
@@ -16,7 +18,7 @@ decision:
     resolves: question
 ```
 
-The top-level key is the kind's name, in `snake_case`. A kind has up to four sections:
+The top-level key is the kind's name, in `snake_case`. A template may also open with a [`namespace`](#namespaces) line. A kind has up to four sections:
 
 | Key | Required | Meaning |
 |---|---|---|
@@ -31,9 +33,51 @@ Any other key is an error, so a misspelling cannot load a kind with less than yo
 
 A kind depends on its parent, on the kinds that fill its roles, and on the kinds its owed edges point at. A decision depends on a question. A template that names a kind it does not declare, and that the loader does not already know, is an error that says which edge points where.
 
-`to_yaml` writes a template closed by default: the kinds you ask for plus everything they depend on, each after what it needs, so `to_yaml(Decision)` declares `question` first. Pass `closed=False` to write only the kinds named.
+`to_yaml` writes a template closed by default: the kinds you ask for plus everything they depend on, each after what it needs, so `to_yaml(Decision)` declares `question` first. A kind that uses a narrower verb a template declared brings that verb, and a kind of source brings its parent. Pass `closed=False` to write only the kinds named.
 
-A template that declares a kind the loader already has, the same way, is importing it: the loader hands back the kind it knows instead of building a second one. The shipped kinds live in `lekton/kinds.yaml` in this format, so a template of your own can name `question`, `decision`, and `instruction` without declaring them. The same name with a different shape is refused.
+A template that declares a kind the loader already has, the same way, is importing it: the loader hands back the kind it knows instead of building a second one. The shipped kinds live in `lekton/kinds.yaml` in this format, so a template of your own can name `question`, `decision`, and `instruction` without declaring them. The same name with a different shape is refused, unless a namespace keeps the two apart.
+
+## Namespaces
+
+Two templates written apart may use one name for different kinds. A `namespace` line puts every kind in a template under a name of your own, so both load in one process:
+
+```yaml
+namespace: acme
+risk:
+  specializes: thought
+  adds:
+    severity: text
+bet:
+  specializes: thought
+  parts:
+    exposed_to: risk
+    backs: decision
+```
+
+This declares `acme.risk` and `acme.bet`. The full name is the kind's name everywhere else: the key in what `load_kinds` returns and in `kinds()`, the `filed_as` label on a claim, and what `to_yaml` writes. A namespace may have dots of its own, such as `acme.sales`.
+
+| A name inside the template | Means |
+|---|---|
+| One this template declares, such as `risk` | The kind in this namespace |
+| Any other, such as `decision` | The kind with exactly that name, so the shipped kinds need nothing extra |
+| One with a dot, such as `globex.risk` | That full name. This is how you reach another namespace, or your own from a second file |
+
+What a name means depends only on the template it is in, never on what else is loaded.
+
+The line is shorthand. A kind can be written with its full name instead, which is what `to_yaml` does, and it is how you specialize a kind while keeping its short name:
+
+```yaml
+acme.question:
+  specializes: question
+  adds:
+    due: date
+```
+
+A namespace is part of a name and nothing more:
+
+- It covers kinds of claim. A kind of source or a verb declared in the same template keeps the name it is written with.
+- It does not change what a claim fits. Two kinds with the same shape in two namespaces both fit the same claims. The label says which was meant, and `read` and `qualifies` take `kinds=` to look at one set only.
+- A bare label is never matched to a kind in a namespace. Adding a namespace to a template already in use renames its kinds, so claims filed as `risk` are not filed as `acme.risk`. They are still read by their structure. To keep them filed, update `filed_as` on their records.
 
 ## Fields
 
@@ -97,6 +141,49 @@ requires:
 
 Each entry is a verb and the kind the edge must point at. An owed edge is a completeness check, not a gate. A decision with no question is still a decision; `check` reports it as fitting and incomplete. Keep these rare.
 
+## Kinds of source
+
+```yaml
+sources:
+  voice_memo:
+    specializes: source
+    adds:
+      seconds: integer
+      place: text?
+```
+
+Each entry under `sources` is a kind of [source](sources.md): the material a claim came out of. It names a parent, which is `source`, a shipped kind such as `meeting_transcript`, or a kind declared earlier in the section. `adds` takes the same types as a kind of claim.
+
+Those are its only two keys. A source is not a claim, so it has no `parts` and owes no edges. It cannot redefine a field it inherits.
+
+A kind of source and a kind of claim are kept apart, so one may share a name with the other.
+
+## Narrower verbs
+
+```yaml
+verbs:
+  corrects:
+    narrower_than: supersedes
+    means: This claim replaces that one, which was wrong when it was said.
+    test: If the older claim was right and is now out of date, it is supersedes.
+```
+
+Each entry under `verbs` is a verb of your own that is a narrower form of a [core verb](verbs.md).
+
+| Key | Required | Meaning |
+|---|---|---|
+| `narrower_than` | Yes | The core verb it is a form of |
+| `means` | No | The edge read aloud, from the claim that carries it to the one it names |
+| `test` | No | How to tell it from the verb it is most often mistaken for |
+
+An edge with a narrower verb is read as the core one too. `pointing_at` lists a claim that `corrects` another under both `corrects` and `supersedes`, and the corrected claim no longer stands.
+
+The hierarchy is one level deep. `narrower_than` names a core verb that is not itself narrower, so it cannot be `resolves`.
+
+A verb that is not a form of a core one needs no entry here. Use it in `parts` or `requires`, or on an edge.
+
+`check` reads the verb on the edge and does not widen it: an owed `because` is not filled by a narrower form of `because`. Name the narrower verb in the kind if that is the edge it should carry.
+
 ## Rules
 
 1. Every kind names a parent that is already defined. Only the thought has no parent, and it is not loaded from a template.
@@ -153,6 +240,5 @@ A pointer to a source is `system: text`, `key: text`, `at: text?`, `content_hash
 
 - Default values and numeric ranges.
 - Reference types such as a person or a thing. They are `text` for now.
-- A kind of source. Declare one in Python by subclassing `Source`.
 - Which field carries a kind's identity.
-- A namespace or a version for the kind itself.
+- A version for the kind itself.

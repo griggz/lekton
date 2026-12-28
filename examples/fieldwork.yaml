@@ -1,0 +1,30 @@
+# Everything a small field study needs, in one template: a kind of source,
+# a kind of claim, and two verbs of its own.
+# Load it with lekton.load_template; see a_template_on_its_own.py.
+
+# The material claims come out of. A source has a parent and fields. It is
+# not a claim, so it has no parts and owes no edges.
+sources:
+  voice_memo:
+    specializes: source
+    adds:
+      seconds: integer
+      place: text?
+
+# Narrower forms of core verbs. Someone who has never seen the word can
+# still read the edge as the core verb it is a form of.
+verbs:
+  corrects:
+    narrower_than: supersedes
+    means: This claim replaces that one, which was wrong when it was said.
+    test: If the older claim was right and is now out of date, it is supersedes.
+  seen_in:
+    narrower_than: because
+    means: This claim generalizes that one, an instance of it.
+    test: If that claim is a reason and not an instance, it is because.
+
+# Every other top-level key is a kind of claim.
+habit:
+  specializes: thought
+  parts:
+    seen_in: {kind: thought, min: 2}

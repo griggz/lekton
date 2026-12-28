@@ -217,7 +217,7 @@ A verb is the word for an edge from one claim to another. Kinds are told apart m
 
 An edge runs from the claim that carries it to the claim it names, and that claim's author is the one speaking. `because` is a claim's own footing. `supports` is backing that arrives from someone else's claim.
 
-Each verb has a written test that tells it from its nearest neighbour, in [Verbs](https://github.com/griggz/lekton/blob/main/docs/verbs.md). The verbs are declared, not enforced: a kind may name one of its own, as `Bet` does with `backs`.
+Each verb has a written test that tells it from its nearest neighbour, in [Verbs](https://github.com/griggz/lekton/blob/main/docs/verbs.md). The verbs are declared, not enforced: a kind may name one of its own, as `Bet` does with `backs`. A template may declare one as a narrower form of a core verb, and readers then find the edge under both.
 
 The set was held up against five bodies of research on how statements relate. The report and its source notes are in [`research/`](https://github.com/griggz/lekton/tree/main/research).
 
@@ -301,7 +301,7 @@ claim = Thought(
 drawn_from(call, [claim])["captured_from"]    # everything said in that meeting
 ```
 
-Every source carries a kind, the system it lives in, a key, a link to the material, and a content hash. Five kinds ship, sorted by the sort of material and not by the app that holds it: `Session`, `MeetingTranscript`, `Thread`, `Document`, and `DataRecord`. Subclass `Source` for a kind of your own, or use a plain `Source` with any kind and whatever fields you need.
+Every source carries a kind, the system it lives in, a key, a link to the material, and a content hash. Five kinds ship, sorted by the sort of material and not by the app that holds it: `Session`, `MeetingTranscript`, `Thread`, `Document`, and `DataRecord`. Subclass `Source` or declare one in a template for a kind of your own, or use a plain `Source` with any kind and whatever fields you need.
 
 The pointer is pinned to the content it read. Pass the sources to `check` and a source that has changed since shows up in `revised`. Plain text still works in both `captured_from` and `sourced_from`. More in [Sources](https://github.com/griggz/lekton/blob/main/docs/sources.md).
 
@@ -345,6 +345,39 @@ Hazard = built["hazard"]
 
 Types: `text`, `integer`, `number`, `boolean`, `date`, `datetime`, a list `[text]`, or a choice `a|b|c`. A trailing `?` marks a field optional. A required text or list field must not be empty.
 
+Two templates written apart may use one name for different kinds. A `namespace` line keeps them apart in one process:
+
+```yaml
+namespace: acme
+risk:
+  specializes: thought
+  adds:
+    severity: text
+```
+
+This declares `acme.risk`, which is its name on every claim filed as one. A kind with no namespace keeps its plain name. More in [Template format](https://github.com/griggz/lekton/blob/main/docs/template-format.md#namespaces).
+
+A template can also declare kinds of source and narrower forms of the core verbs. `load_template` returns everything it declares.
+
+```python
+from lekton import load_template
+
+template = load_template("""
+sources:
+  voice_memo:
+    specializes: source
+    adds:
+      seconds: integer
+verbs:
+  corrects:
+    narrower_than: supersedes
+    means: This claim replaces that one, which was wrong when it was said.
+""")
+VoiceMemo = template.sources["voice_memo"]
+```
+
+A claim that something `corrects` is superseded, so it no longer stands. More in [Template format](https://github.com/griggz/lekton/blob/main/docs/template-format.md).
+
 ## Rules the library enforces
 
 1. A claim is about at least one thing.
@@ -358,12 +391,12 @@ Types: `text`, `integer`, `number`, `boolean`, `date`, `datetime`, a list `[text
 ## Not here yet
 
 - Whether an instruction was followed. An instruction says what would count as following it; nothing yet works out from other claims whether anyone did.
-- For verbs: an agreed word for reading an edge backwards, narrower verbs of your own, and a way to dispute an edge. See [Verbs](https://github.com/griggz/lekton/blob/main/docs/verbs.md).
+- For verbs: an agreed word for reading an edge backwards, and a way to dispute an edge. See [Verbs](https://github.com/griggz/lekton/blob/main/docs/verbs.md).
 - Storage, a graph, or an MCP server. This is the model layer only.
 - Versioning beyond the pin on an edge.
-- Namespaces for kinds, and versions of a kind's own definition.
+- Versions of a kind's own definition.
 - Reference types for a person and a thing. They are plain text for now.
-- For sources: a structured way to name the spot inside one, and a source kind declared in a template.
+- For sources: a structured way to name the spot inside one.
 
 ## For agents
 

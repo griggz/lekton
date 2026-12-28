@@ -20,7 +20,7 @@ from .check import (
     stands,
     status,
 )
-from .declare import closure, declare, load_kind, load_kinds, to_yaml
+from .declare import Template, closure, declare, load_kind, load_kinds, load_template, to_yaml
 from .kinds import Decision, Instruction, Question
 from .promote import promote
 from .registry import kinds
@@ -37,7 +37,7 @@ from .source import (
     source_kinds,
 )
 from .thought import About, Assertion, Link, Record, Ref, Thought
-from .vocabulary import Verb, verbs
+from .vocabulary import Verb, declared_verbs, verbs
 
 __all__ = [
     "About",
@@ -57,6 +57,7 @@ __all__ = [
     "Session",
     "Source",
     "SourceRef",
+    "Template",
     "Thought",
     "Thread",
     "Verb",
@@ -64,10 +65,12 @@ __all__ = [
     "closure",
     "composed_of",
     "declare",
+    "declared_verbs",
     "drawn_from",
     "kinds",
     "load_kind",
     "load_kinds",
+    "load_template",
     "pointing_at",
     "promote",
     "qualifies",

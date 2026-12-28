@@ -84,7 +84,7 @@ risk:
     impact: text
 ```
 
-`load_kinds` turns that into a working kind at once. See [Template format](template-format.md).
+`load_kinds` turns that into a working kind at once. A template can also declare a kind of source and a narrower form of a core verb; `load_template` returns all three. See [Template format](template-format.md).
 
 ## Installing the skill
 

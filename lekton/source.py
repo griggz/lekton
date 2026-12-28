@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -59,6 +59,9 @@ class Source(BaseModel):
     uri: str | None = None  # how to open the full material
     content_hash: str | None = None  # what the material hashes to now
 
+    # Set by load_template when the kind's name does not come from a class name.
+    __kind__: ClassVar[str | None] = None
+
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
         # The same rule a claim kind follows: add to the parent, never redefine it.
@@ -85,6 +88,9 @@ class Source(BaseModel):
     @classmethod
     def kind_name(cls) -> str:
         """The kind's name: `MeetingTranscript` is `meeting_transcript`. The plain source is `source`."""
+        declared = cls.__dict__.get("__kind__")
+        if declared:
+            return declared
         return re.sub(r"(?<!^)(?=[A-Z])", "_", cls.__name__).lower()
 
     def ref(self, at: str | None = None) -> SourceRef:

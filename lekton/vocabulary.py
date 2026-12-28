@@ -5,7 +5,9 @@ most of the meaning lives. There are few of them on purpose. A verb is
 here only if a written test tells it from its nearest neighbour.
 
 These are declared, not enforced. A kind may name a verb of its own in
-`composed_of` or `requires`, and a claim may carry any verb at all.
+`composed_of` or `requires`, and a claim may carry any verb at all. A
+template may say that a verb of its own is a narrower form of a core one,
+so a reader who has never seen the word still knows what it amounts to.
 
 An edge runs from the claim that carries it to the claim it names. That
 is also who is speaking: the author of the claim that carries the edge.
@@ -18,12 +20,14 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Verb:
-    """One core verb.
+    """One verb: a core one, or a narrower one a template declared.
 
     means           the edge read aloud, from the claim that carries it to the one it names
     test            how to tell it from the verb it is most often mistaken for
     narrower_than   the broader core verb this one is a form of, if any
     symmetric       true when the edge reads the same in both directions
+
+    A verb from a template may leave `means` and `test` empty.
     """
 
     name: str
@@ -96,3 +100,21 @@ _CORE = (
 def verbs() -> dict[str, Verb]:
     """The core verbs, by name."""
     return {verb.name: verb for verb in _CORE}
+
+
+# Verbs that templates have declared. Kept apart from the core so that
+# `verbs()` stays the shared set and never grows by loading a file.
+_DECLARED: dict[str, Verb] = {}
+
+
+def declared_verbs() -> dict[str, Verb]:
+    """The narrower verbs templates have declared in this process, by name."""
+    return dict(_DECLARED)
+
+
+def readings(verb: str) -> tuple[str, ...]:
+    """Every verb an edge with this one can be read as: itself, then the broader one if it has one."""
+    known = verbs().get(verb) or _DECLARED.get(verb)
+    if known is None or known.narrower_than is None:
+        return (verb,)
+    return (verb, known.narrower_than)
