@@ -7,7 +7,7 @@ Install with `pip install lekton`. It needs Python 3.10 or later. Import everyth
 ## Docs
 
 - [README](https://raw.githubusercontent.com/griggz/lekton/main/README.md): what the library is, the three relations, and a short tour
-- [Template format](https://raw.githubusercontent.com/griggz/lekton/main/docs/template-format.md): how to declare a kind as YAML, the field types, and the rules
+- [Template format](https://raw.githubusercontent.com/griggz/lekton/main/docs/template-format.md): how to declare a kind of claim, a kind of source, or a narrower verb as YAML, the field types, and the rules
 - [Verbs](https://raw.githubusercontent.com/griggz/lekton/main/docs/verbs.md): the nine core verbs for an edge between two claims, what each means, and the test for choosing between two that seem to fit
 - [Sources](https://raw.githubusercontent.com/griggz/lekton/main/docs/sources.md): the material a claim came out of, the five shipped kinds of source, the pointer a claim keeps to one, and how a changed source is reported
 - [API reference](https://raw.githubusercontent.com/griggz/lekton/main/docs/reference.md): every public name with its arguments, result, and errors
@@ -19,6 +19,7 @@ Install with `pip install lekton`. It needs Python 3.10 or later. Import everyth
 - [define_a_kind.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/define_a_kind.py): define your own kinds in Python, including one made of other claims
 - [kinds_from_yaml.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/kinds_from_yaml.py): build kinds from a YAML template with no code
 - [kinds_for_a_mind.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/kinds_for_a_mind.py): one person's own kinds (insight, regularity, practice, event, position, answer) from a template that declares only what it adds
+- [a_template_on_its_own.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/a_template_on_its_own.py): declare a kind of source and two narrower verbs in a template, and read an edge under both its own verb and the core one
 - [read_a_foreign_claim.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/read_a_foreign_claim.py): read a claim of a kind you have never seen, and one filed as a kind its structure does not show yet
 - [check_model_output.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/check_model_output.py): give a model a schema, check what it returns, and send back what is missing
 - [what_points_at_a_claim.py](https://raw.githubusercontent.com/griggz/lekton/main/examples/what_points_at_a_claim.py): read who backs a claim, who disputes it, and whether it still stands, from the edges other claims carry
