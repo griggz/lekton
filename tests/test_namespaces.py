@@ -211,3 +211,46 @@ def test_a_kind_written_in_python_takes_a_namespace_in_its_full_name():
     assert say(Snag, crane="3").record.filed_as == "yard.snag"
     # A kind built on another is not in its namespace unless it says so.
     assert WorseSnag.kind_name() == "worse_snag"
+
+
+def test_a_namespace_covers_the_kinds_of_claim_and_leaves_sources_and_verbs_as_written():
+    from lekton import load_template
+
+    template = load_template(
+        """
+namespace: orchard
+sources:
+  pruning_log:
+    specializes: source
+    adds:
+      plot: text
+verbs:
+  regrafts:
+    narrower_than: supersedes
+    means: This claim replaces that one after the tree was grafted again.
+blight:
+  specializes: thought
+  adds:
+    severity: text
+"""
+    )
+    assert list(template.kinds) == ["orchard.blight"]
+    assert list(template.sources) == ["pruning_log"]
+    assert list(template.verbs) == ["regrafts"]
+
+
+def test_a_kind_in_a_namespace_may_be_called_what_a_section_declares():
+    from lekton import load_template
+
+    template = load_template(
+        """
+namespace: cellar
+sources:
+  cask_book:
+    specializes: source
+cask_book:
+  specializes: thought
+"""
+    )
+    assert list(template.kinds) == ["cellar.cask_book"]
+    assert list(template.sources) == ["cask_book"]

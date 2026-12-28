@@ -20,7 +20,7 @@ Run the tests before you call anything done. They also run every script in `exam
 
 | Path | Contents |
 |---|---|
-| `lekton/` | The package. `thought.py` is the primitive, `kinds.py` the shipped kinds, `vocabulary.py` the core verbs, `source.py` the material claims come out of, `check.py` the structural check, `declare.py` the template format |
+| `lekton/` | The package. `thought.py` is the primitive, `kinds.py` the shipped kinds, `vocabulary.py` the core verbs, `source.py` the material claims come out of, `check.py` the structural check, `declare.py` the template format, which also declares kinds of source and narrower verbs |
 | `tests/` | pytest suite |
 | `examples/` | Runnable scripts, one idea each |
 | `docs/` | Markdown documentation |
