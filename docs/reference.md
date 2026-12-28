@@ -127,7 +127,7 @@ The shipped kinds each add optional fields:
 
 ### `source_kinds() -> dict[str, type[Source]]`
 
-Every kind of source defined in the process, by name, the plain source first. Kept apart from `kinds()`: a source is never a kind of claim.
+Every kind of source defined in the process, in Python or by a template, by name, the plain source first. Kept apart from `kinds()`: a source is never a kind of claim.
 
 ### `read_source(data, *, kinds=None) -> Source`
 
@@ -143,6 +143,10 @@ The claims in `known` that point at this source. `captured_from` holds the claim
 
 The nine core verbs, by name: `because`, `supports`, `disputes`, `responds_to`, `resolves`, `supersedes`, `evolved_from`, `passed_over`, `relates_to`. They are a vocabulary, not a rule. `Link.verb` accepts any text.
 
+### `declared_verbs() -> dict[str, Verb]`
+
+The narrower verbs that templates have declared in this process, by name. Kept apart from `verbs()`, which is always the nine. See [Narrower verbs](template-format.md#narrower-verbs).
+
 ### `Verb`
 
 | Field | Type | Meaning |
@@ -150,8 +154,10 @@ The nine core verbs, by name: `because`, `supports`, `disputes`, `responds_to`, 
 | `name` | `str` | The word on the edge |
 | `means` | `str` | The edge read aloud, from the claim that carries it to the one it names |
 | `test` | `str` | How to tell it from the verb it is most often mistaken for |
-| `narrower_than` | `str \| None` | The broader core verb this one is a form of. `resolves` is narrower than `responds_to` |
+| `narrower_than` | `str \| None` | The broader core verb this one is a form of. `resolves` is narrower than `responds_to`. Always set on a verb a template declared |
 | `symmetric` | `bool` | `True` when the edge reads the same both ways. Only `relates_to` |
+
+`means` and `test` are empty on a verb whose template left them out.
 
 Definitions and the tests for choosing between two verbs are in [Verbs](verbs.md).
 
@@ -229,7 +235,7 @@ The claims in `known` that carry an edge to this one, grouped by verb. This is t
 |---|---|
 | Only standing claims count | An objection that was itself superseded is left out. Pass `standing=False` for the whole record |
 | A replacement always counts | A `supersedes` edge is kept even when the claim that carries it was replaced in turn. Replacing the replacement does not bring the first claim back |
-| A narrower verb is also the broader one | A claim that `resolves` a question is listed under `responds_to` as well |
+| A narrower verb is also the broader one | A claim that `resolves` a question is listed under `responds_to` as well. So is a verb a template declared narrower, under its core verb: a claim replaced by a narrower form of `supersedes` no longer stands |
 | A claim does not point at itself | An edge from a claim to itself is ignored |
 | Any verb is read | A verb a kind declared for itself is grouped like a core verb |
 
@@ -269,15 +275,20 @@ Worked out from edges every time. Never stored.
 
 | Call | Returns |
 |---|---|
-| `declare(kind)` | The kind as a plain dict in the [template format](template-format.md) |
+| `declare(kind)` | The kind of claim, kind of source, or `Verb` as a plain dict in the [template format](template-format.md) |
 | `closure(*kinds)` | The kinds given plus every kind they depend on, in an order that loads. The thought is left out |
-| `to_yaml(*kinds, closed=True)` | One or more kinds as a YAML template. Closed by default: a decision brings the question it resolves, so the template stands alone. `closed=False` writes only the kinds named |
-| `load_kinds(source, *, kinds=None)` | A dict of name to kind, built from a YAML string or a dict |
+| `to_yaml(*kinds, closed=True)` | One or more kinds of claim, kinds of source, or verbs as a YAML template. Closed by default: a decision brings the question it resolves, and a kind brings the narrower verbs it uses, so the template stands alone. `closed=False` writes only what is named |
+| `load_template(source, *, kinds=None)` | A `Template`: everything declared in a YAML string or a dict |
+| `load_kinds(source, *, kinds=None)` | Loads the whole template and returns only its kinds of claim, a dict of name to kind |
 | `load_kind(source, *, kinds=None)` | The single kind a template declares |
 | `kinds()` | Every kind defined in the process, by name |
 
-A kind the process already knows, declared the same way, is reused rather than built again: loading the shipped template hands back `Question` and `Decision` themselves. The same name with a different declaration is an error, since there are no namespaces yet.
+`Template` has three dicts by name: `kinds` (kinds of claim), `sources` (kinds of source), and `verbs` (`Verb`).
 
-`load_kinds` raises `ValueError` for an unknown parent, a missing `specializes`, an unknown type, a key the format does not know, a part or owed edge that points at a kind not declared or known (a decision needs its question), a name already defined with a different shape, or a verb that did not come through as text (YAML reads a bare `on`, `off`, `yes`, or `no` as a boolean; quote it), and `TypeError` for a field that redefines an inherited one.
+`kinds=` is the kinds of claim a template may name without declaring. It does not limit sources or verbs, which are always looked up in the process.
+
+A kind the process already knows, declared the same way, is reused rather than built again: loading the shipped template hands back `Question` and `Decision` themselves. The same name with a different declaration is an error, since there are no namespaces yet. Kinds of source and verbs follow the same rule. A template that fails declares no verb.
+
+`load_template` raises `ValueError` for an unknown parent, a missing `specializes`, an unknown type, a key the format does not know, a part or owed edge that points at a kind not declared or known (a decision needs its question), a name already defined with a different shape, or a verb that did not come through as text (YAML reads a bare `on`, `off`, `yes`, or `no` as a boolean; quote it). It also raises `ValueError` for `sources` or `verbs` used as the name of a kind of claim, and for a verb whose `narrower_than` is missing, is not a core verb, or is itself narrower. It raises `TypeError` for a field that redefines an inherited one. `load_kinds` and `load_kind` raise the same.
 
 The shipped kinds are also in the template format at `lekton/kinds.yaml`, and the test suite holds that file and `kinds.py` to the same declaration.

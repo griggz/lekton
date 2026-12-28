@@ -51,6 +51,18 @@ class VoiceMemo(Source):
     seconds: int
 ```
 
+The same kind in a [template](template-format.md#kinds-of-source), with no code:
+
+```yaml
+sources:
+  voice_memo:
+    specializes: source
+    adds:
+      seconds: integer
+```
+
+`load_template` builds it and returns it under `sources`. From then on `read_source` knows it by name.
+
 For material you have not declared a kind for, use a plain `Source`. It takes any `kind` and keeps fields it does not know.
 
 ```python
@@ -121,6 +133,5 @@ It says the material changed. It does not say the claim is wrong: the part it re
 
 - A structured `at`. It is free text, so two systems may spell the same spot differently.
 - Fetching or hashing the material. A graph supplies the hash.
-- A source kind in the [template format](template-format.md). Declare one in Python.
 - A reduced form of a source for a claim shared with people who cannot open the material.
 - When the material is from. A plain date rides along as an extra field for now.

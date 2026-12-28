@@ -98,6 +98,23 @@ Every kind names the kind it specializes, and declares only what it adds: `thoug
 
 A field is about the claim itself, such as a likelihood or what would settle it. Anything someone could disagree with on its own is a claim, and goes in a role, not a field. A role that needs more than one claim says so: `seen_in: {kind: thought, min: 2}` for a kind that recurs. Do not spell a role `on`, `off`, `yes`, or `no` without quotes; YAML reads those as booleans.
 
+A template has two sections that are not kinds of claim. Load one that uses them with `load_template`:
+
+```yaml
+sources:
+  voice_memo:
+    specializes: source
+    adds:
+      seconds: integer
+verbs:
+  corrects:
+    narrower_than: supersedes
+    means: This claim replaces that one, which was wrong when it was said.
+    test: If the older claim was right and is now out of date, it is supersedes.
+```
+
+Declare a kind of source only when none of the shipped five describes the material and the person has fields to keep. Declare a verb only when the person draws a distinction a core verb loses, and write its `test`. `check` does not widen a verb, so a decision still owes a plain `because`.
+
 ## Verify
 
 Build one real claim of the new kind and run `check` on it. Confirm `to_yaml` of the loaded kind matches the template you wrote.

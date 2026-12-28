@@ -19,7 +19,7 @@ from pydantic import ValidationError
 from .registry import kinds as all_kinds
 from .source import Source, SourceRef
 from .thought import Link, Record, Ref, Thought
-from .vocabulary import verbs
+from .vocabulary import readings
 
 Claim = Thought | Mapping[str, Any]
 
@@ -358,10 +358,13 @@ def pointing_at(
 
     A narrower verb is also read as the broader one it is a form of: a
     claim that `resolves` a question is listed under `responds_to` as well.
+    The same goes for a narrower verb a template declared, so a claim
+    retired by a narrower form of `supersedes` no longer stands.
     """
     pool = list(_index(known).values())
-    superseded = {ref.id for other in pool for ref in other.linked("supersedes")}
-    core = verbs()
+    superseded = {
+        link.to.id for other in pool for link in other.links if "supersedes" in readings(link.verb)
+    }
     found: dict[str, list[Thought]] = {}
     for other in pool:
         if other.id == claim.id:
@@ -369,12 +372,9 @@ def pointing_at(
         for link in other.links:
             if link.to.id != claim.id:
                 continue
-            if standing and other.id in superseded and link.verb != "supersedes":
+            names = readings(link.verb)
+            if standing and other.id in superseded and "supersedes" not in names:
                 continue
-            names = [link.verb]
-            broader = core[link.verb].narrower_than if link.verb in core else None
-            if broader:
-                names.append(broader)
             for name in names:
                 carriers = found.setdefault(name, [])
                 if all(seen.id != other.id for seen in carriers):

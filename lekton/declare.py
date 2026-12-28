@@ -1,8 +1,8 @@
 """Kinds as data.
 
-`declare` writes a kind out in the template format. `load_kind` reads the
-format back and builds the kind at runtime, with no code written. This is
-what lets a kind be shared between graphs.
+`declare` writes a kind out in the template format. `load_template` reads
+the format back and builds everything in it at runtime, with no code
+written. This is what lets a kind be shared between graphs.
 
 The format, on a question and a decision:
 
@@ -29,6 +29,21 @@ that takes more than one claim says so:
       parts:
         seen_in: {kind: thought, min: 2}
 
+Two top-level keys are sections and not kinds. `sources` declares kinds
+of source, which have a parent and fields and nothing else. `verbs`
+declares narrower forms of the core verbs:
+
+    sources:
+      voice_memo:
+        specializes: source
+        adds:
+          seconds: integer
+
+    verbs:
+      corrects:
+        narrower_than: supersedes
+        means: This claim replaces that one, which was wrong when it was said.
+
 Types: text, integer, number, boolean, date, datetime, a list `[text]`,
 or a choice `open|won|lost`. A trailing `?` marks a field optional, on
 the type for plain values (`text?`) and on the name for lists (`tags?:`).
@@ -39,6 +54,7 @@ from __future__ import annotations
 
 import types
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any, Literal, Union, get_args, get_origin
 
@@ -47,7 +63,9 @@ from pydantic import BaseModel, Field, create_model
 
 from .registry import kinds as all_kinds
 from .relations import Composition, Requirement, Role
+from .source import Source, source_kinds
 from .thought import Thought
+from .vocabulary import _DECLARED, Verb, declared_verbs, verbs
 
 _NAMES: dict[type, str] = {
     str: "text",
@@ -58,6 +76,9 @@ _NAMES: dict[type, str] = {
     datetime: "datetime",
 }
 _TYPES: dict[str, type] = {name: py for py, name in _NAMES.items()}
+
+# Top-level keys that hold something other than a kind of claim.
+_SECTIONS = ("verbs", "sources")
 
 
 # --- writing a kind out -----------------------------------------------------
@@ -97,8 +118,36 @@ def _fields(model_fields: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
-def declare(kind: type[Thought]) -> dict[str, Any]:
-    """A kind in the template format, as plain data."""
+def _source_parent(kind: type[Source]) -> type[Source] | None:
+    return next((b for b in kind.__mro__[1:] if isinstance(b, type) and issubclass(b, Source)), None)
+
+
+def _declare_source(kind: type[Source]) -> dict[str, Any]:
+    parent = _source_parent(kind)
+    if parent is None:
+        return {kind.kind_name(): _fields(kind.model_fields)}
+    body: dict[str, Any] = {"specializes": parent.kind_name()}
+    adds = _fields({n: f for n, f in kind.model_fields.items() if n not in parent.model_fields})
+    if adds:
+        body["adds"] = adds
+    return {kind.kind_name(): body}
+
+
+def _declare_verb(verb: Verb) -> dict[str, Any]:
+    said = {"narrower_than": verb.narrower_than, "means": verb.means, "test": verb.test}
+    return {verb.name: {key: value for key, value in said.items() if value}}
+
+
+def declare(kind: type[Thought] | type[Source] | Verb) -> dict[str, Any]:
+    """A kind of claim, a kind of source, or a verb in the template format, as plain data.
+
+    A kind of source belongs under `sources` in a template and a verb under
+    `verbs`. `to_yaml` puts them there.
+    """
+    if isinstance(kind, Verb):
+        return _declare_verb(kind)
+    if issubclass(kind, Source):
+        return _declare_source(kind)
     parent = kind.parent()
     if parent is None:
         return {kind.kind_name(): _fields(kind.model_fields)}
@@ -162,16 +211,38 @@ def closure(*kinds: type[Thought]) -> list[type[Thought]]:
     return ordered
 
 
-def to_yaml(*kinds: type[Thought], closed: bool = True) -> str:
-    """One or more kinds as a YAML template.
+def to_yaml(*kinds: type[Thought] | type[Source] | Verb, closed: bool = True) -> str:
+    """One or more kinds of claim, kinds of source, or verbs as a YAML template.
 
-    With `closed` (the default) the template also declares every kind the
+    With `closed` (the default) the template also declares everything the
     given ones depend on, so it stands on its own: a decision brings the
-    question it resolves. Pass `closed=False` to write only the kinds named.
+    question it resolves, a kind brings the narrower verbs it uses, and a
+    kind of source brings its parent. Pass `closed=False` to write only
+    what is named.
     """
-    chosen = closure(*kinds) if closed else list(kinds)
+    chosen_verbs = [k for k in kinds if isinstance(k, Verb)]
+    sources = [k for k in kinds if isinstance(k, type) and issubclass(k, Source)]
+    claims = [k for k in kinds if isinstance(k, type) and issubclass(k, Thought)]
+    if closed:
+        claims = closure(*claims)
+        # A parent goes before its child. The plain source is built in.
+        sources = [
+            step
+            for kind in sources
+            for step in reversed(kind.__mro__)
+            if step is kind or (issubclass(step, Source) and step is not Source)
+        ]
+        ours = declared_verbs()
+        used = [verb for kind in claims for verb in (*kind.composition(), *kind.requirements())]
+        chosen_verbs += [ours[verb] for verb in used if verb in ours]
+
     merged: dict[str, Any] = {}
-    for kind in chosen:
+    for section, members in (("verbs", chosen_verbs), ("sources", sources)):
+        if members:
+            merged[section] = {name: body for m in members for name, body in declare(m).items()}
+    for kind in claims:
+        if kind.kind_name() in _SECTIONS:
+            raise ValueError(f"{kind.kind_name()}: a template keeps this name for a section; rename the kind")
         merged.update(declare(kind))
     return yaml.dump(merged, Dumper=_TemplateDumper, sort_keys=False, default_flow_style=False)
 
@@ -214,7 +285,8 @@ def _parse(name: str, spec: Any) -> tuple[str, Any]:
 def _find(name: str, known: Mapping[str, type[Thought]], context: str, *, role: str | None = None) -> type[Thought]:
     if name not in known:
         if role is None:
-            raise ValueError(f"{context}: no kind named {name!r} is defined")
+            hint = ". That is a kind of source; declare this one under `sources`" if name in source_kinds() else ""
+            raise ValueError(f"{context}: no kind named {name!r} is defined{hint}")
         raise ValueError(
             f"{context}: {role} points at {name!r}, which is not declared in this template "
             f"or known here. A kind depends on the kinds its edges point at; declare {name!r} "
@@ -260,19 +332,157 @@ def _text_verb(verb: Any, context: str) -> None:
         )
 
 
+@dataclass(frozen=True)
+class Template:
+    """What a template declared, by name.
+
+    kinds      kinds of claim
+    sources    kinds of source
+    verbs      narrower forms of the core verbs
+    """
+
+    kinds: dict[str, type[Thought]] = field(default_factory=dict)
+    sources: dict[str, type[Source]] = field(default_factory=dict)
+    verbs: dict[str, Verb] = field(default_factory=dict)
+
+
+def _section(template: Mapping[str, Any], name: str) -> Mapping[Any, Any]:
+    """One of the sections, with every entry checked to be a mapping."""
+    entries = template.get(name) or {}
+    if not isinstance(entries, Mapping) or not all(isinstance(b, Mapping) for b in entries.values()):
+        raise ValueError(
+            f"{name}: a template keeps this name for a section, written as a name and a body "
+            "for each entry. A kind of claim cannot be called this."
+        )
+    return entries
+
+
+def _load_verbs(entries: Mapping[Any, Any]) -> dict[str, Verb]:
+    """Read the `verbs` section. Nothing is registered here, so a failure leaves nothing behind."""
+    core, ours = verbs(), declared_verbs()
+    found: dict[str, Verb] = {}
+    for name, body in entries.items():
+        _text_verb(name, "verbs")
+        unknown = set(body) - {"narrower_than", "means", "test"}
+        if unknown:
+            raise ValueError(
+                f"{name}: unknown key {sorted(unknown, key=str)[0]!r}. A verb has narrower_than, means, and test."
+            )
+        existing = core.get(name) or ours.get(name)
+        if existing is not None:
+            # The same rule a kind follows: the same declaration is an import.
+            if declare(existing)[name] != body:
+                what = "a core verb" if name in core else "a verb"
+                raise ValueError(
+                    f"{name}: {what} with this name is already defined and differs from this "
+                    "declaration. Rename yours; there are no namespaces yet."
+                )
+            found[name] = existing
+            continue
+        broader = body.get("narrower_than")
+        if broader not in core:
+            raise ValueError(
+                f"{name}: a declared verb is a narrower form of a core verb, and narrower_than is "
+                f"{broader!r}. The core verbs are {', '.join(core)}. A verb that is not a narrower "
+                "form of one needs no declaration; use it in `parts` or `requires`."
+            )
+        if core[broader].narrower_than is not None:
+            # One level deep, as the core is: a hierarchy nobody has to walk.
+            raise ValueError(
+                f"{name}: {broader} is itself a narrower form of {core[broader].narrower_than}. "
+                f"Name {core[broader].narrower_than} instead."
+            )
+        said = {key: body.get(key, "") for key in ("means", "test")}
+        for key, value in said.items():
+            if not isinstance(value, str):
+                raise ValueError(f"{name}: {key} is text")
+        found[name] = Verb(name, said["means"], said["test"], narrower_than=broader)
+    return found
+
+
+# A class nobody refers to is collected and drops out of `source_kinds`.
+# `load_kinds` does not hand back the kinds of source it built, so they are
+# kept here.
+_SOURCES_BUILT: list[type[Source]] = []
+
+
+def _load_sources(entries: Mapping[Any, Any]) -> dict[str, type[Source]]:
+    """Build every kind in the `sources` section, in order."""
+    known = source_kinds()
+    built: dict[str, type[Source]] = {}
+    for name, body in entries.items():
+        unknown = set(body) - {"specializes", "adds"}
+        if unknown:
+            raise ValueError(
+                f"{name}: unknown key {sorted(unknown, key=str)[0]!r}. A kind of source has specializes and adds. "
+                "It is not a claim, so it has no parts and owes no edges."
+            )
+        if "specializes" not in body:
+            raise ValueError(f"{name}: a kind of source names the kind it specializes, such as source")
+        if name in known:
+            if declare(known[name])[name] == body:
+                built[name] = known[name]
+                continue
+            raise ValueError(
+                f"{name}: a kind of source with this name is already defined and differs from this "
+                "declaration. Rename one of them; there are no namespaces yet."
+            )
+        parent = body["specializes"]
+        if parent not in known:
+            raise ValueError(f"{name}: no kind of source named {parent!r} is defined")
+        fields = dict(_parse(n, spec) for n, spec in (body.get("adds") or {}).items())
+        model = create_model(_class_name(name), __base__=known[parent], **fields)
+        model.__kind__ = name
+        known[name] = built[name] = model
+    return built
+
+
+def load_template(
+    source: str | Mapping[str, Any],
+    *,
+    kinds: Mapping[str, type[Thought]] | None = None,
+) -> Template:
+    """Build everything a template declares: kinds of claim, kinds of source, and verbs.
+
+    Kinds are built in order, so later ones may use earlier ones. What the
+    process already knows, declared the same way, is reused rather than
+    built again. The same name with a different declaration is an error.
+
+    `kinds` is the kinds of claim the template may name without declaring.
+    It defaults to every kind defined in the process.
+    """
+    template = yaml.safe_load(source) if isinstance(source, str) else source
+    found_verbs = _load_verbs(_section(template, "verbs"))
+    built_sources = _load_sources(_section(template, "sources"))
+    claims = {name: body for name, body in template.items() if name not in _SECTIONS}
+    built = _load_claims(claims, dict(kinds) if kinds is not None else all_kinds())
+
+    # Only now, so a template that fails anywhere declares no verb and
+    # keeps no kind of source.
+    core = verbs()
+    _DECLARED.update({name: verb for name, verb in found_verbs.items() if name not in core})
+    _SOURCES_BUILT.extend(kind for kind in built_sources.values() if kind not in _SOURCES_BUILT)
+    return Template(kinds=built, sources=built_sources, verbs=found_verbs)
+
+
 def load_kinds(
     source: str | Mapping[str, Any],
     *,
     kinds: Mapping[str, type[Thought]] | None = None,
 ) -> dict[str, type[Thought]]:
-    """Build every kind in a template, in order. Later ones may use earlier ones.
+    """Load a template and return its kinds of claim, by name.
 
-    A kind the process already knows, declared the same way, is reused
-    rather than built again. The same name with a different declaration
-    is an error.
+    The whole template is loaded. Kinds of source it declares are in
+    `source_kinds()` and its verbs in `declared_verbs()`; `load_template`
+    returns all three.
     """
-    template = yaml.safe_load(source) if isinstance(source, str) else source
-    known = dict(kinds) if kinds is not None else all_kinds()
+    return load_template(source, kinds=kinds).kinds
+
+
+def _load_claims(
+    template: Mapping[str, Any], known: dict[str, type[Thought]]
+) -> dict[str, type[Thought]]:
+    """Build every kind of claim, in order."""
     built: dict[str, type[Thought]] = {}
 
     for name, body in template.items():

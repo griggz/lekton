@@ -71,6 +71,24 @@ The core verbs are a vocabulary. `Link.verb` is plain text, and nothing rejects 
 
 A kind may declare a verb of its own in `composed_of` or `requires`, such as `seen_in` for a regularity or `backs` for a bet. Reach for a core verb first, so that two graphs mean the same thing by the same word.
 
+## A narrower verb of your own
+
+When your verb is a more exact form of a core one, say so in a [template](template-format.md#narrower-verbs). A reader who has never seen the word can still read the edge as the core verb.
+
+```yaml
+verbs:
+  corrects:
+    narrower_than: supersedes
+    means: This claim replaces that one, which was wrong when it was said.
+    test: If the older claim was right and is now out of date, it is supersedes.
+```
+
+`load_template` declares it for the process, and `declared_verbs()` lists what has been declared. `verbs()` still returns the nine.
+
+`pointing_at` then lists the edge under both verbs, the way it lists `resolves` under `responds_to`. A claim that something `corrects` no longer stands. `check` does not widen a verb: a role or an owed edge is filled only by the verb it names.
+
+A verb is narrower than one core verb, and that verb is not itself narrower. A test is worth writing even though the library does not ask for one: it is what lets two people use the word the same way.
+
 ## How kinds use them
 
 The shipped kinds are made of core verbs and nothing else.
@@ -95,6 +113,5 @@ Three findings shaped the set:
 ## Not here yet
 
 - **Reserved names for the reverse direction.** One direction is stored, and `pointing_at` reads it from the other end. There is no agreed word yet for `because` read backwards.
-- **Narrower verbs of your own.** `resolves` is declared narrower than `responds_to`. A template cannot yet declare that one of its verbs is a narrower form of a core verb.
 - **Disputing an edge.** An edge cannot be the target of another edge. To dispute that one claim supports another, state it as a claim and dispute that.
 - **Grounds that work together.** Two `because` edges do not say whether both are needed or either would do.
