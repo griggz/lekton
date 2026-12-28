@@ -16,7 +16,7 @@ decision:
     resolves: question
 ```
 
-The top-level key is the kind's name, in `snake_case`. A kind has up to four sections:
+The top-level key is the kind's name, in `snake_case`. A template may also open with a [`namespace`](#namespaces) line. A kind has up to four sections:
 
 | Key | Required | Meaning |
 |---|---|---|
@@ -33,7 +33,48 @@ A kind depends on its parent, on the kinds that fill its roles, and on the kinds
 
 `to_yaml` writes a template closed by default: the kinds you ask for plus everything they depend on, each after what it needs, so `to_yaml(Decision)` declares `question` first. Pass `closed=False` to write only the kinds named.
 
-A template that declares a kind the loader already has, the same way, is importing it: the loader hands back the kind it knows instead of building a second one. The shipped kinds live in `lekton/kinds.yaml` in this format, so a template of your own can name `question` and `decision` without declaring them. The same name with a different shape is refused.
+A template that declares a kind the loader already has, the same way, is importing it: the loader hands back the kind it knows instead of building a second one. The shipped kinds live in `lekton/kinds.yaml` in this format, so a template of your own can name `question` and `decision` without declaring them. The same name with a different shape is refused, unless a namespace keeps the two apart.
+
+## Namespaces
+
+Two templates written apart may use one name for different kinds. A `namespace` line puts every kind in a template under a name of your own, so both load in one process:
+
+```yaml
+namespace: acme
+risk:
+  specializes: thought
+  adds:
+    severity: text
+bet:
+  specializes: thought
+  parts:
+    exposed_to: risk
+    backs: decision
+```
+
+This declares `acme.risk` and `acme.bet`. The full name is the kind's name everywhere else: the key in what `load_kinds` returns and in `kinds()`, the `filed_as` label on a claim, and what `to_yaml` writes. A namespace may have dots of its own, such as `acme.sales`.
+
+| A name inside the template | Means |
+|---|---|
+| One this template declares, such as `risk` | The kind in this namespace |
+| Any other, such as `decision` | The kind with exactly that name, so the shipped kinds need nothing extra |
+| One with a dot, such as `globex.risk` | That full name. This is how you reach another namespace, or your own from a second file |
+
+What a name means depends only on the template it is in, never on what else is loaded.
+
+The line is shorthand. A kind can be written with its full name instead, which is what `to_yaml` does, and it is how you specialize a kind while keeping its short name:
+
+```yaml
+acme.question:
+  specializes: question
+  adds:
+    due: date
+```
+
+A namespace is part of a name and nothing more:
+
+- It does not change what a claim fits. Two kinds with the same shape in two namespaces both fit the same claims. The label says which was meant, and `read` and `qualifies` take `kinds=` to look at one set only.
+- A bare label is never matched to a kind in a namespace. Adding a namespace to a template already in use renames its kinds, so claims filed as `risk` are not filed as `acme.risk`. They are still read by their structure. To keep them filed, update `filed_as` on their records.
 
 ## Fields
 
@@ -156,4 +197,4 @@ A pointer to a source is `system: text`, `key: text`, `at: text?`, `content_hash
 - Reference types such as a person or a thing. They are `text` for now.
 - A kind of source. Declare one in Python by subclassing `Source`.
 - Which field carries a kind's identity.
-- A namespace or a version for the kind itself.
+- A version for the kind itself.
