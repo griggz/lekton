@@ -33,10 +33,21 @@ Types: text, integer, number, boolean, date, datetime, a list `[text]`,
 or a choice `open|won|lost`. A trailing `?` marks a field optional, on
 the type for plain values (`text?`) and on the name for lists (`tags?:`).
 A required text or list field must not be empty.
+
+A `namespace` line puts every kind in the template under one name, so two
+templates can each have a `risk` in one process:
+
+    namespace: acme
+    risk:
+      specializes: thought
+
+This declares `acme.risk`. The full name is the kind's name everywhere
+else: in the registry, on a claim's label, and in what `declare` writes.
 """
 
 from __future__ import annotations
 
+import re
 import types
 from collections.abc import Mapping
 from datetime import date, datetime
@@ -180,7 +191,49 @@ def to_yaml(*kinds: type[Thought], closed: bool = True) -> str:
 
 
 def _class_name(kind_name: str) -> str:
-    return "".join(part.capitalize() for part in kind_name.split("_"))
+    return "".join(part.capitalize() for part in re.split(r"[_.]", kind_name))
+
+
+def _full_names(template: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The template with its `namespace` line applied to the names in it.
+
+    A name this template declares is its own. Any other is left as written,
+    so what a template means never depends on what else is loaded.
+    """
+    # A mapping under `namespace` is a kind that happens to be called that.
+    if "namespace" not in template or isinstance(template["namespace"], Mapping):
+        return template
+    space = template["namespace"]
+    if not isinstance(space, str) or not re.fullmatch(r"[\w-]+(\.[\w-]+)*", space):
+        raise ValueError(f"a namespace is written `namespace: acme` or `namespace: acme.sales`, not {space!r}")
+    bodies = {name: body for name, body in template.items() if name != "namespace"}
+
+    def full(name: Any) -> Any:
+        # A dot means the name is already written in full.
+        return f"{space}.{name}" if isinstance(name, str) and name in bodies and "." not in name else name
+
+    def target(spec: Any) -> Any:
+        if isinstance(spec, Mapping) and "kind" in spec:
+            return {**spec, "kind": full(spec["kind"])}
+        return full(spec)
+
+    out: dict[str, Any] = {}
+    for name, body in bodies.items():
+        if isinstance(body, Mapping):
+            body = dict(body)
+            if "specializes" in body:
+                if body["specializes"] == name:
+                    raise ValueError(
+                        f"{name}: a kind cannot specialize itself, and in this template {name!r} is "
+                        f"{full(name)!r}. To build on the {name!r} outside the namespace, leave out the "
+                        f"`namespace` line and write the full name: `{full(name)}:`."
+                    )
+                body["specializes"] = full(body["specializes"])
+            for section in ("parts", "requires"):
+                if body.get(section):
+                    body[section] = {verb: target(spec) for verb, spec in body[section].items()}
+        out[full(name)] = body
+    return out
 
 
 def _parse(name: str, spec: Any) -> tuple[str, Any]:
@@ -269,9 +322,10 @@ def load_kinds(
 
     A kind the process already knows, declared the same way, is reused
     rather than built again. The same name with a different declaration
-    is an error.
+    is an error, unless a `namespace` line in one of them keeps the two
+    apart. Kinds come back under their full names.
     """
-    template = yaml.safe_load(source) if isinstance(source, str) else source
+    template = _full_names(yaml.safe_load(source) if isinstance(source, str) else source)
     known = dict(kinds) if kinds is not None else all_kinds()
     built: dict[str, type[Thought]] = {}
 
@@ -298,7 +352,7 @@ def load_kinds(
                 continue
             raise ValueError(
                 f"{name}: a kind with this name is already defined and differs from this "
-                "declaration. Rename one of them; there are no namespaces yet."
+                "declaration. Rename one of them, or give this template a `namespace`."
             )
         # Resolve everything before building, so a template that fails
         # leaves no half-made kind behind in the registry.

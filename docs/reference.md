@@ -24,7 +24,7 @@ Unknown fields are kept, not dropped. That is how a kind this process has never 
 
 | Member | Returns | Meaning |
 |---|---|---|
-| `Thought.kind_name()` | `str` | The kind's name. `OpenQuestion` is `open_question` |
+| `Thought.kind_name()` | `str` | The kind's name. `OpenQuestion` is `open_question`. A kind in a namespace has it in front, such as `acme.risk` |
 | `Thought.parent()` | kind or `None` | The kind this one specializes |
 | `Thought.adds()` | `dict` | The fields this kind adds to its parent |
 | `Thought.composition()` | `dict[str, Role]` | Parts, verb to role. A `Role` has `kind` and `min`. Inherited. Empty for a kind with no parts |
@@ -276,8 +276,18 @@ Worked out from edges every time. Never stored.
 | `load_kind(source, *, kinds=None)` | The single kind a template declares |
 | `kinds()` | Every kind defined in the process, by name |
 
-A kind the process already knows, declared the same way, is reused rather than built again: loading the shipped template hands back `Question` and `Decision` themselves. The same name with a different declaration is an error, since there are no namespaces yet.
+A kind the process already knows, declared the same way, is reused rather than built again: loading the shipped template hands back `Question` and `Decision` themselves. The same name with a different declaration is an error.
 
-`load_kinds` raises `ValueError` for an unknown parent, a missing `specializes`, an unknown type, a key the format does not know, a part or owed edge that points at a kind not declared or known (a decision needs its question), a name already defined with a different shape, or a verb that did not come through as text (YAML reads a bare `on`, `off`, `yes`, or `no` as a boolean; quote it), and `TypeError` for a field that redefines an inherited one.
+A `namespace: acme` line in a template puts its kinds under that name, so `risk` is `acme.risk` in what `load_kinds` returns, in `kinds()`, and in `filed_as`. See [Namespaces](template-format.md#namespaces). In Python, give the class its full name; a subclass does not inherit it:
+
+```python
+class Risk(Thought):
+    __kind__ = "acme.risk"
+    severity: str
+```
+
+Two classes with one name are not an error in Python: `kinds()` lists the later one. Give each a namespace to keep both.
+
+`load_kinds` raises `ValueError` for an unknown parent, a missing `specializes`, a `namespace` that is not a name, a kind in a namespace that specializes itself, an unknown type, a key the format does not know, a part or owed edge that points at a kind not declared or known (a decision needs its question), a name already defined with a different shape, or a verb that did not come through as text (YAML reads a bare `on`, `off`, `yes`, or `no` as a boolean; quote it), and `TypeError` for a field that redefines an inherited one.
 
 The shipped kinds are also in the template format at `lekton/kinds.yaml`, and the test suite holds that file and `kinds.py` to the same declaration.
